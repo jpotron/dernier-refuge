@@ -1,17 +1,17 @@
 # Armes vues à la première personne, avec avant-bras et gants (corps MPFB). x droite, y avant, z haut ; origine = œil du joueur.
-# usage : blender -b --python arme.py -- <assets> <dossier d'aperçu> [arme|pistolet]   (arme = mitrailleuse)
+# usage : blender -b --python arme.py -- <assets> <dossier d'aperçu> [arme|pistolet|grenade]   (arme = mitrailleuse)
 import bpy, bmesh, sys, os, math, json, re
 import numpy as np
 from mathutils import Vector, Matrix, Quaternion
 from mathutils.bvhtree import BVHTree
-OUT, TMP, *RESTE = sys.argv[sys.argv.index('--') + 1:]; NOM = RESTE[0] if RESTE else 'arme'; PIST = NOM == 'pistolet'
+OUT, TMP, *RESTE = sys.argv[sys.argv.index('--') + 1:]; NOM = RESTE[0] if RESTE else 'arme'; PIST = NOM == 'pistolet'; GREN = NOM == 'grenade'
 bpy.ops.wm.read_factory_settings(use_empty=True)
 # matière : couleur linéaire, métal, rugosité, détail (0 métal usé, 1 polymère, 2 tissu, 3 laiton)
 MAT = dict(acier=((.045, .046, .050), .85, .42, 0), arete=((.20, .195, .185), .95, .30, 0), poly=((.022, .023, .022), 0, .58, 1), kaki=((.075, .078, .042), 0, .75, 2), laiton=((.50, .30, .09), 1, .28, 3), cuivre=((.42, .17, .07), 1, .3, 3),
-           maillon=((.03, .03, .03), .7, .5, 0), culasse=((.060, .061, .064), .9, .36, 0), gant=((.050, .046, .038), 0, .80, 2), manche=((.095, .092, .060), 0, .92, 2), verre=((.5, .55, .6), 0, .08, 1), point=((.75, .78, .70), 0, .5, 1), caout=((.012, .012, .012), 0, .85, 1))
+           maillon=((.03, .03, .03), .7, .5, 0), culasse=((.060, .061, .064), .9, .36, 0), gant=((.050, .046, .038), 0, .80, 2), manche=((.095, .092, .060), 0, .92, 2), verre=((.5, .55, .6), 0, .08, 1), point=((.75, .78, .70), 0, .5, 1), caout=((.012, .012, .012), 0, .85, 1), olive=((.052, .060, .026), .15, .55, 0), jaune=((.42, .27, .03), 0, .6, 1))
 NOMS = list(MAT); MS = [bpy.data.materials.new(n) for n in NOMS]
 for n, m in zip(NOMS, MS): m.use_nodes = True; p = m.node_tree.nodes['Principled BSDF']; p.inputs[0].default_value = (*MAT[n][0], 1); p.inputs['Metallic'].default_value = MAT[n][1]; p.inputs['Roughness'].default_value = MAT[n][2]
-OBJ = []; G = Vector((.060, .345, -.088)) if PIST else Vector((.115, .30, -.150))   # position de l'arme par rapport à l'œil
+OBJ = []; G = Vector((-.150, .400, -.105)) if GREN else Vector((.060, .345, -.088)) if PIST else Vector((.115, .30, -.150))   # position de l'arme par rapport à l'œil
 def fin(o, mat, bev=.0025, seg=2, groupe='arme'):
     o.data.materials.clear(); o.data.materials.append(MS[NOMS.index(mat)]); o.data.materials.append(MS[NOMS.index('arete' if mat in ('acier', 'culasse') else mat)])
     if bev: 
@@ -100,7 +100,16 @@ def pistolet():
     # lampe
     boite((0, .101, -.0440), (.0250, .054, .0240), 'poly', .0050, seg=3); cyl((0, .120, -.0440), (0, .1420, -.0440), .0125, 'acier', n=20, bev=.0015); cyl((0, .1415, -.0440), (0, .1425, -.0440), .0102, 'verre', n=18); boite((0, .0715, -.0440), (.0200, .006, .0120), 'acier', .0015)
     return 1, [[0, 0, .034]]
-NB, pasb = pistolet() if PIST else mitrailleuse()
+def grenade():
+    # grenade à main ronde : corps en deux coques, bandeau jaune, bouchon allumeur, cuillère et anneau ; axe vertical, centre à l'origine
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=26, ring_count=14, radius=.0315); o = bpy.context.active_object
+    for v in o.data.vertices: v.co.z *= 1.08; v.co *= 1 + .010 * math.cos(v.co.z * 520)
+    o.location = G; fin(o, 'olive', 0); cyl((0, 0, -.0016), (0, 0, .0016), .0322, 'olive', n=26, bev=.0006); cyl((0, 0, .0125), (0, 0, .0160), .0293, 'jaune', .0282, n=26)
+    cyl((0, 0, .031), (0, 0, .040), .0125, 'acier', .0110, n=18, bev=.001); cyl((0, 0, .040), (0, 0, .054), .0085, 'acier', n=16, bev=.001); boite((0, .001, .0555), (.0115, .022, .0040), 'acier', .001)
+    pts = [(.0110, .0565), (.0225, .0520), (.0315, .0400), (.0365, .0200), (.0375, -.004), (.0345, -.024)]
+    for p, q in zip(pts, pts[1:]): m = ((p[0] + q[0]) / 2, (p[1] + q[1]) / 2); d = (q[0] - p[0], q[1] - p[1]); boite((0, m[0], m[1]), (.0105, math.hypot(*d) + .0012, .0016), 'arete', .0004, rot=(math.atan2(d[1], d[0]), 0, 0), seg=1)
+    return 0, []
+NB, pasb = grenade() if GREN else pistolet() if PIST else mitrailleuse()
 # --- bras : corps MPFB, cinématique inverse à deux os ---
 from bl_ext.user_default.mpfb.services.humanservice import HumanService
 info = HumanService._create_default_human_info_dict(); info['phenotype'].update(dict(gender=1.0, age=.5, muscle=.62, weight=.5, height=.5)); info['phenotype']['race'] = dict(caucasian=1., asian=0., african=0.); info.update(rig='game_engine', eyes='', skin_mhmat='', clothes=[])
@@ -138,7 +147,9 @@ def bras(s, poignet, f, paume, pole, doigts, pouce):
             pb = rig.pose.bones[b_.name]; pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = Quaternion(b_.matrix_local.to_3x3().inverted() @ ax, a_)
     bpy.context.view_layer.update()
     for nom in ('thumb', 'index', 'middle', 'pinky'): print('DOIGT', s, nom, *[tuple(round(c, 3) for c in (TR @ rig.pose.bones[f'{nom}_0{j}{s}'].tail) - G) for j in (1, 2, 3)])   # articulations dans le repère de l'arme
-if PIST:
+if GREN:   # paume vers l'avant et le haut, doigts refermés sur la boule
+    bras('_l', (.004, -.078, -.052), (.10, .56, .82), (.12, .80, -.58), (-.7, -.2, -1), dict(index=(.62, .70, .45), middle=(.68, .74, .50), ring=(.74, .78, .50), pinky=(.80, .80, .50)), [(.80, .40, .45), (.62, .74, .24), (.40, .90, .05)])
+elif PIST:
     bras('_r', (.042, -.108, -.050), (-.20, 1, -.12), (-1, -.05, .02), (.75, -.30, -1), dict(index=[(.26, .96, -.05), (-.88, .46, -.08), (-.74, -.64, .0)], middle=(1.02, 1.30, .75), ring=(1.10, 1.30, .75), pinky=(1.15, 1.25, .75)), [(-.92, .38, .10), (-.50, .86, -.02), (.0, 1, -.10)])
     bras('_l', (-.058, -.072, -.098), (.36, .93, .06), (.93, -.36, .10), (-.8, -.25, -1), dict(index=(.95, 1.05, .55), middle=(1.0, 1.05, .55), ring=(1.05, 1.05, .55), pinky=(1.1, 1.05, .55)), [(.10, .90, .42), (.12, .98, .10), (.10, .99, -.06)])
 else:
@@ -157,10 +168,10 @@ for genre in ('gant', 'manche'):
             elif n.startswith('lowerarm'): wl += w
             elif n.startswith('upperarm'): wo += w
         ok = (wh + wl > .3) if genre == 'gant' else (wl + wo + wh > .3)
-        if hp or not ok: kill.append(v)
+        if hp or not ok or (GREN and v.co.x > .10): kill.append(v)
     bmesh.ops.delete(bm, geom=kill, context='VERTS')
     for i, (pt, d) in enumerate(COUPE):   # coupe nette au poignet, côté par côté
-        cote = [v for v in bm.verts if (v.co - pt).length < .75 and min(range(2), key=lambda j: abs((v.co - COUPE[j][0]).cross(COUPE[j][1]).length)) == i]; ens = set(cote)
+        cote = [v for v in bm.verts if (v.co - pt).length < .75 and min(range(len(COUPE)), key=lambda j: abs((v.co - COUPE[j][0]).cross(COUPE[j][1]).length)) == i]; ens = set(cote)
         geom = cote + [e for e in bm.edges if e.verts[0] in ens and e.verts[1] in ens] + [f for f in bm.faces if all(v in ens for v in f.verts)]
         bmesh.ops.bisect_plane(bm, geom=geom, plane_co=pt - d * (.052 if genre == 'gant' else .030), plane_no=d, clear_inner=genre == 'gant', clear_outer=genre == 'manche')
     bm.normal_update(); k = .0022 if genre == 'gant' else .011
@@ -207,12 +218,12 @@ for g in groupes:
 A = np.array(V); print('ARME', len(A), 'sommets', len(I) // 3, 'triangles', {k: v[1] // 3 for k, v in tab.items() if 'bande' not in k})
 buf = np.zeros(len(A), dtype=[('p', '<f4', 3), ('n', 'i1', 4), ('c', 'u1', 4), ('m', 'u1', 4)]); buf['p'] = A[:, :3]; buf['n'][:, :3] = np.round(A[:, 3:6] * 127); buf['c'] = np.round(np.clip(A[:, 6:10], 0, 1) * 255); buf['m'][:, :3] = np.round(A[:, 10:13] * 255)
 open(os.path.join(OUT, NOM + '.bin'), 'wb').write(buf.tobytes() + np.array(I, np.uint16).tobytes())
-json.dump(dict(nv=len(A), ni=len(I), groupes=tab, bande=pasb, **(dict(bouche=[G.x, G.z + .004, -(G.y + .150)], ejection=[G.x + .014, G.z + .014, -(G.y + .050)], lampe=[G.x, G.z - .044, -(G.y + .143)]) if PIST else dict(bouche=[G.x, G.z + .006, -(G.y + .87)], ejection=[G.x + .034, G.z - .004, -(G.y + .13)], lampe=[G.x - .04, G.z + .004, -(G.y + .49)]))), open(os.path.join(OUT, NOM + '.json'), 'w'))
+json.dump(dict(nv=len(A), ni=len(I), groupes=tab, bande=pasb, centre=[G.x, G.z, -G.y], **(dict(bouche=[G.x, G.z + .004, -(G.y + .150)], ejection=[G.x + .014, G.z + .014, -(G.y + .050)], lampe=[G.x, G.z - .044, -(G.y + .143)]) if PIST else dict(bouche=[G.x, G.z + .006, -(G.y + .87)], ejection=[G.x + .034, G.z - .004, -(G.y + .13)], lampe=[G.x - .04, G.z + .004, -(G.y + .49)]))), open(os.path.join(OUT, NOM + '.json'), 'w'))
 # --- aperçus (sauf si « vite » est demandé) ---
 if 'vite' in RESTE: sys.exit(0)
 sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = 10; sc.cycles.use_denoising = True; w = bpy.data.worlds.new('w'); w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.5, .5, .55, 1); sc.world = w
 bpy.ops.object.light_add(type='SUN'); s = bpy.context.active_object; s.data.energy = 4; s.rotation_euler = (.8, .5, .3); sc.render.resolution_x = 760; sc.render.resolution_y = 430
 def vue(nom, loc, rot, fov):
     bpy.ops.object.camera_add(location=loc, rotation=rot); c = bpy.context.active_object; c.data.clip_start = .01; c.data.angle = fov; sc.camera = c; sc.render.filepath = os.path.join(TMP, nom); bpy.ops.render.render(write_still=True)
-vue(NOM + '_vue.png', (0, 0, 0), (math.pi / 2, 0, 0), math.radians(75)); vue(NOM + '_cote.png', (-.42, .42, .02) if PIST else (-1.0, .45, .15), (math.radians(72 if PIST else 78), 0, math.radians(-90)), math.radians(52))
+vue(NOM + '_vue.png', (0, 0, 0), (math.pi / 2, 0, 0), math.radians(75)); vue(NOM + '_cote.png', (-.62, .40, .0) if GREN else (-.42, .42, .02) if PIST else (-1.0, .45, .15), (math.radians(72 if PIST else 78), 0, math.radians(-90)), math.radians(52))
 if PIST: vue(NOM + '_droite.png', (.50, .40, .02), (math.radians(72), 0, math.radians(90)), math.radians(52))

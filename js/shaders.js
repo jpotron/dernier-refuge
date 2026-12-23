@@ -37,17 +37,27 @@ ${o.calque?'float mare=0.;':`vec4 b1=texture(uBruit,vP.xz*.045+vP.y*.021),b2=tex
  if(uLampe.w>.01||uEcl.w>.01)c+=(vec3(.9)*uLampe.w*smoothstep(.90,.99,dot(V,uLampe.xyz))/(1.+d*d*.03))*pow(max(dot(R,-V),0.),mix(90.,8.,ro))*(1.1-ro)*.5;
  c=brume(c,V,d,vP.y);s=vec4(sortie(c),${o.calque?'t.a':'1.'});}`.replace(/b1\.r-\.5/g,o.calque?'0.':'b1.r-.5');
 export const ZOMB_V=T+`layout(location=0)in vec4 aP;layout(location=1)in vec4 aN;layout(location=2)in vec4 aT;layout(location=3)in vec2 aUV;layout(location=4)in uvec4 aJ;layout(location=5)in vec4 aW;
-uniform mat4 uVP;uniform vec3 uMin,uEch;uniform vec4 uOs[66];uniform vec4 uPose;out vec3 vP,vN,vR;out vec4 vT;out vec2 vUV;
-void main(){vec3 p=uMin+aP.xyz*uEch;vR=p;vec4 a=vec4(0),b=a,c=a;for(int i=0;i<4;i++){int j=int(aJ[i])*3;float w=aW[i];a+=uOs[j]*w;b+=uOs[j+1]*w;c+=uOs[j+2]*w;}vec4 h=vec4(p,1.);vec3 q=vec3(dot(a,h),dot(b,h),dot(c,h)),n=vec3(dot(a.xyz,aN.xyz),dot(b.xyz,aN.xyz),dot(c.xyz,aN.xyz)),t=vec3(dot(a.xyz,aT.xyz),dot(b.xyz,aT.xyz),dot(c.xyz,aT.xyz));
+uniform mat4 uVP;uniform vec3 uMin,uEch;uniform vec4 uOs[69];uniform vec4 uPose;out vec3 vP,vN,vR;out vec4 vT;out vec2 vUV;flat out int vMa;
+void main(){vMa=int(aP.w*5.+.5);vec3 p=uMin+aP.xyz*uEch;vR=p;vec4 a=vec4(0),b=a,c=a;for(int i=0;i<4;i++){int j=int(aJ[i])*3;float w=aW[i];a+=uOs[j]*w;b+=uOs[j+1]*w;c+=uOs[j+2]*w;}vec4 h=vec4(p,1.);vec3 q=vec3(dot(a,h),dot(b,h),dot(c,h)),n=vec3(dot(a.xyz,aN.xyz),dot(b.xyz,aN.xyz),dot(c.xyz,aN.xyz)),t=vec3(dot(a.xyz,aT.xyz),dot(b.xyz,aT.xyz),dot(c.xyz,aT.xyz));
  float s=sin(uPose.w),k=cos(uPose.w);mat3 R=mat3(k,0,-s,0,1,0,s,0,k);vP=R*q+uPose.xyz;vN=R*n;vT=vec4(R*t,aT.w);vUV=vec2(aUV.x,1.-aUV.y);gl_Position=uVP*vec4(vP,1.);}`;
-export const ZOMB_F=T+COM+`in vec3 vP,vN,vR;in vec4 vT;in vec2 vUV;uniform sampler2D uT,uN,uBruit;uniform vec3 uSH[4];uniform float uVis,uFond;uniform vec4 uPlaie[6];out vec4 s;
-void main(){vec4 t=texture(uT,vUV);if(t.a<.45)discard;vec3 alb=t.rgb,nr=texture(uN,vUV).rgb;float ro=nr.z,b=texture(uBruit,(vR.xy+vR.zz*.7)*3.1).r;if(uFond>0.&&b<uFond)discard;
+export const ZOMB_F=T+COM+`in vec3 vP,vN,vR;in vec4 vT;in vec2 vUV;flat in int vMa;uniform sampler2D uT,uN,uBruit;uniform vec3 uSH[4],uTe[3];uniform float uVis,uFond,uMouil;uniform vec4 uPlaie[6];out vec4 s;
+void main(){vec4 t=texture(uT,vUV);bool pe=vMa==0,ch=vMa==3;if(t.a<(ch?.38:.45))discard;vec3 alb=t.rgb,nr=texture(uN,vUV).rgb;vec4 bb=texture(uBruit,(vR.xy+vR.zz*.7)*3.1);float ro=nr.z,b=bb.r;if(uFond>0.&&b<uFond)discard;
+ // chaque individu a sa teinte de peau, de vêtement et de cheveux ; le sang garde la sienne
+ float sg=smoothstep(.45,.80,(alb.r-max(alb.g,alb.b))/(alb.r+.004));if(vMa<4)alb*=mix(pe?uTe[0]:ch?uTe[2]:uTe[1],vec3(1.),sg);
+ float gm=texture(uBruit,vR.xy*vec2(2.1,1.1)+vR.z*.9).g;if(uMouil>0.&&vMa<4){float mo=uMouil*(.55+.45*gm);alb*=1.-.42*mo*(pe?.35:1.);ro=mix(ro,pe?.50:vMa==1?.66:.42,mo);}
  vec3 Ng=normalize(vN),T1=normalize(vT.xyz-Ng*dot(Ng,vT.xyz)),D=vP-uCam;float d=length(D);vec3 V=D/d;vec2 n2=nr.xy*2.-1.;vec3 N=normalize(T1*n2.x+cross(Ng,T1)*sign(vT.w)*n2.y+Ng*sqrt(max(.05,1.-dot(n2,n2))));
- for(int i=0;i<6;i++){if(uPlaie[i].w<=0.)continue;float r=distance(vR,uPlaie[i].xyz)+(b-.5)*.05,k=smoothstep(uPlaie[i].w,uPlaie[i].w*.55,r);alb=mix(alb,vec3(.055,.004,.003)*(.5+b),k);alb*=mix(1.,.15,smoothstep(.018,.010,r));ro=mix(ro,.22,k);}
- vec3 am=max(uSH[0]+.667*(uSH[1]*N.x+uSH[2]*N.y+uSH[3]*N.z),uSH[0]*.18);float nl=dot(N,uSol),w=max((nl+.22)/1.22,0.);
- vec3 c=alb*(am+uSolC*uVis*mix(vec3(max(nl,0.)),vec3(w,w*.75+max(nl,0.)*.25,max(nl,0.)),.6)+lampes(vP,N,V,d));
- float nv=max(dot(N,-V),0.),fr=.04+.55*pow(1.-nv,5.)*(1.-ro*.7);c+=(envL(reflect(V,N),ro*6.)*.55*min(1.,dot(uSH[0],vec3(1.6)))*fr)*(1.2-ro);if(uVis>.02&&nl>0.)c+=uSolC*uVis*nl*min(eclat(N,V,uSol,max(ro,.18)),5.)*.7;
- c+=(uEcl.w*vec3(1.,.6,.3)/(1.+d*d*.1)+uLampe.w*.6*smoothstep(.9,.99,dot(V,uLampe.xyz))/(1.+d*d*.02))*pow(nv,mix(60.,6.,ro))*(1.-ro)*.35;
+ // mèches fines qui partent du sommet du crâne : casse l'aspect lisse des chevelures
+ if(ch){float an=atan(vR.x,vR.z-.045)+(bb.b-.5)*.22,l=max(0.,log2(d*2.));float f1=textureLod(uBruit,vec2(an*3.1831,vR.y*1.3),l).a,f2=textureLod(uBruit,vec2(an*.6366+.37,vR.y*.7),l).b,m=mix(f1,f2,.22);alb*=mix(.32,1.45,smoothstep(.28,.74,m));N=normalize(N+cross(Ng,vec3(0.,1.,0.))*(f1-.5)*1.3);ro=.6;}
+ for(int i=0;i<6;i++){if(uPlaie[i].w<=0.)continue;float r=distance(vR,uPlaie[i].xyz)+(b-.5)*.05+(bb.a-.5)*.012,k=smoothstep(uPlaie[i].w,uPlaie[i].w*.55,r);alb=mix(alb,vec3(.055,.004,.003)*(.5+b),k);alb*=mix(1.,.12,smoothstep(.016,.009,r));ro=mix(ro,.20,k);}
+ vec3 am=max(uSH[0]+.667*(uSH[1]*N.x+uSH[2]*N.y+uSH[3]*N.z),uSH[0]*.18);float nl=dot(N,uSol),n0=max(nl,0.),w=max((nl+.28)/1.28,0.);
+ // la lumière pénètre un peu la peau (le rouge plus loin), pas le tissu ; ombre propre du corps par la normale du maillage
+ float gs=smoothstep(-.12,.22,dot(Ng,uSol));vec3 df=pe?vec3(w*w,mix(n0,w*w,.42),mix(n0,w*w,.22)):vec3(n0);if(pe&&uVis>.02)df+=vec3(.16,.030,.012)*pow(max(dot(V,uSol),0.),3.)*pow(1.-max(dot(Ng,-V),0.),2.);
+ vec3 c=alb*(am+uSolC*uVis*df*(pe?mix(gs,1.,.35):gs)+lampes(vP,N,V,d));
+ float nv=max(dot(N,-V),0.);
+ if(ch){vec3 Th=normalize(vec3(0.,1.,0.)-N*N.y+vec3(bb.a-.5,0.,bb.g-.5)*.35),Hh=normalize(uSol-V);float th=dot(Th,Hh),sp=pow(max(0.,1.-th*th),34.);c+=(uSolC*uVis*gs*(.35+alb*5.)*.030*sp+envL(reflect(V,N),5.)*alb*.35*pow(1.-nv,2.));}
+ else{float te=vMa==1?.38:pe?.62:1.,fr=(.04+.55*pow(1.-nv,5.)*(1.-ro*.7))*te;c+=(envL(reflect(V,N),ro*6.)*.55*min(1.,dot(uSH[0],vec3(1.6)))*fr)*(1.2-ro);if(uVis>.02&&nl>0.)c+=uSolC*uVis*nl*gs*min(eclat(N,V,uSol,max(ro,.18)),5.)*.7*te;}
+ vec3 Le=uEcl.xyz-vP;float le=dot(Le,Le);c+=min(uEcl.w,14.)*vec3(1.,.6,.3)/(1.+le*.1)*pow(max(dot(N,normalize(Le/sqrt(le+.001)-V)),0.),mix(60.,6.,ro))*(1.-ro)*(vMa==1?.12:.24);
+ c+=(uLampe.w*.6*smoothstep(.9,.99,dot(V,uLampe.xyz))/(1.+d*d*.02))*pow(nv,mix(60.,6.,ro))*(1.-ro)*.35;
  s=vec4(sortie(brume(c,V,d,vP.y)),1.);}`;
 export const OMBRE_F=T+`in vec2 vUV;uniform sampler2D uT;void main(){if(texture(uT,vUV).a<.45)discard;}`;
 export const ARME_V=T+`layout(location=0)in vec3 aP;layout(location=1)in vec4 aN;layout(location=2)in vec4 aC;layout(location=3)in vec4 aM;uniform mat4 uP;uniform vec4 uM[3];uniform vec3 uDec;uniform mat3 uVue;out vec3 vV,vN,vW,vO;out vec4 vC,vM;
@@ -55,7 +65,7 @@ void main(){vec4 p=vec4(aP+uDec,1.);vO=aP;vV=vec3(dot(uM[0],p),dot(uM[1],p),dot(
 export const ARME_F=T+COM+`in vec3 vV,vN,vW,vO;in vec4 vC,vM;uniform sampler2D uBruit;uniform sampler2DArray uNor;uniform vec3 uSH[4];uniform float uVis,uChaud;out vec4 s;
 void main(){vec3 N=normalize(vN),V=normalize(vW),alb=vC.rgb*vC.rgb;float ao=vC.a,me=vM.x,ro=vM.y;int g=int(vM.z*3.+.5);vec4 b=texture(uBruit,vO.zy*2.3+vO.x),f=texture(uBruit,vec2(vO.z*1.1,vO.y*9.+vO.x*7.));
  if(g==0){ro=clamp(ro+(b.r-.5)*.35+(f.g-.5)*.18,.2,.9);alb*=.75+.5*b.g;}else if(g==1){ro+=(b.a-.5)*.15;alb*=.85+.3*b.r;}else if(g==2){vec3 a=abs(N);vec2 u=a.y>a.x&&a.y>a.z?vO.xz:a.x>a.z?vO.zy:vO.xy;vec2 n=texture(uNor,vec3(u*4.5,15.)).xy*2.-1.;N=normalize(N+vec3(n.x,n.y,-n.x)*.55);alb*=.55+.75*b.r;}else ro+=(b.r-.5)*.2;
- vec3 am=max(uSH[0]+.667*(uSH[1]*N.x+uSH[2]*N.y+uSH[3]*N.z),uSH[0]*.2)*ao;float nl=max(dot(N,uSol),0.);vec3 F0=mix(vec3(.04),alb,me),df=alb*(1.-me);vec3 ec=vec3(1.,.62,.28)*uEcl.w*.10*max(dot(N,normalize(vec3(0,.2,0)-V*-1.)),0.15);
+ vec3 am=max(uSH[0]+.667*(uSH[1]*N.x+uSH[2]*N.y+uSH[3]*N.z),uSH[0]*.2)*ao;float nl=max(dot(N,uSol),0.);vec3 F0=mix(vec3(.04),alb,me),df=alb*(1.-me);vec3 ec=vec3(1.,.62,.28)*uEcl.w*.127/(1.+dot(uEcl.xyz-uCam,uEcl.xyz-uCam)*.22)*max(dot(N,normalize(vec3(0,.2,0)-V*-1.)),0.15);
  vec3 c=df*(am+uSolC*uVis*nl*smoothstep(.15,.6,ao)+ec);float nv=max(dot(N,-V),0.);vec3 F=F0+(max(vec3(1.-ro),F0)-F0)*pow(1.-nv,5.);vec3 R=reflect(V,N);float oc=ao*ao*clamp(dot(uSH[0],vec3(1.4)),.08,1.);
  c+=(mix(am*.9,envL(R,ro*6.),smoothstep(-.25,.35,R.y))*oc+ec*2.)*F;if(uVis>.02)c+=F*uSolC*uVis*nl*min(eclat(N,V,uSol,ro)*5.,14.)*smoothstep(.2,.7,ao);
  c+=vec3(1.,.16,.02)*uChaud*smoothstep(-.72,-1.05,vO.z)*smoothstep(-1.19,-1.12,vO.z)*step(vM.z,.1)*smoothstep(.026,.018,abs(vO.y+.144))*.42;s=vec4(sortie(c),1.);}`;

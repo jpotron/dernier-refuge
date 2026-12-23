@@ -11,6 +11,13 @@ export class Sons{
     // 9 mm : claquement plus sec et plus court, puis retour de culasse
     b.tirP=[0,1,2].map(k=>B(.34,d=>{const a=pb(4200),e=pb(700),r1=res(2900+k*160,8),r2=res(4600-k*130,10);let ph=0;for(let i=0;i<d.length;i++){const t=i/sr,n=R();ph+=6.283*(72+210*Math.exp(-t*60))/sr;const m=t>.030?Math.exp(-(t-.030)*95):0,m2=t>.078?Math.exp(-(t-.078)*110):0;d[i]=Math.tanh((n*Math.exp(-t*760)*1.7+a(n,900+7600*Math.exp(-t*70))*Math.exp(-t*42)*2.3+e(n)*Math.exp(-t*19)*1.5+Math.sin(ph)*Math.exp(-t*34)*1.2)*1.4)*.74+(r1(n*m)*.8+r2(n*m2))*.11;}}));
     b.change=B(.42,d=>{const h=res(2100,5),g=res(3600,8),a=pb(700);for(let i=0;i<d.length;i++){const t=i/sr,n=R(),e=(q,k)=>t>q?Math.exp(-(t-q)*k):0;d[i]=a(n)*(e(.0,22)*.5+e(.2,26)*.4)+h(n*(e(.205,120)+e(.31,90)))*.5+g(n*(e(.21,160)+e(.315,130)))*.4;}});
+    // grenade : goupille, geste, rebonds, explosion (coup sec, souffle grave, grondement), gravats
+    b.goupille=B(.30,d=>{const h=res(3900,9),g=res(5600,10);for(let i=0;i<d.length;i++){const t=i/sr,n=R(),e=(q,k)=>t>q?Math.exp(-(t-q)*k):0;d[i]=h(n*(e(.01,140)*.8+e(.15,120)))*.55+g(n*(e(.02,190)+e(.155,170)*.8))*.5;}});
+    b.lance=B(.28,d=>{const a=res(700,1.4);for(let i=0;i<d.length;i++){const u=i/d.length;d[i]=a(R(),500+900*Math.sin(u*3.14))*Math.sin(u*3.14)**2*.8;}});
+    b.rebond=[0,1,2].map(()=>B(.22,d=>{const f=[hasard(1500,1900),hasard(2700,3300),hasard(4300,5200)],a=pb(1100);for(let i=0;i<d.length;i++){const t=i/sr;let s=0;f.forEach((q,k)=>s+=Math.sin(6.283*q*t)*Math.exp(-t*(46+k*22)));d[i]=s*.22+a(R())*Math.exp(-t*60)*1.6;}}));
+    b.boum=[0,1].map(()=>B(2.6,d=>{const a=pb(3000),e=pb(260),g=pb(90);let ph=0;for(let i=0;i<d.length;i++){const t=i/sr,n=R();ph+=6.283*(30+95*Math.exp(-t*15))/sr;const at=Math.min(1,t*900);d[i]=at*Math.tanh((n*Math.exp(-t*150)*1.9+a(n,300+6500*Math.exp(-t*20))*Math.exp(-t*8.5)*3.4+e(n)*Math.exp(-t*3.1)*4.2+g(R())*Math.exp(-t*1.7)*6.5+Math.sin(ph)*Math.exp(-t*5.2)*1.7)*1.25)*.92*Math.min(1,(2.6-t)*4);}}));
+    b.gravats=B(1.7,d=>{const h=res(1900,2),a=pb(1500);let c=0;for(let i=0;i<d.length;i++){const t=i/sr;if(Math.random()<70*Math.exp(-t*2.2)/sr)c=hasard(.3,1);c*=.9955;const n=R();d[i]=(h(n*c)*.5+a(n*c)*.7)*Math.min(1,t*4);}});
+    b.vide=B(.09,d=>{const h=res(2400,5);for(let i=0;i<d.length;i++)d[i]=h(R())*Math.exp(-i/sr*90)*.6;});
     b.pluie=B(5,(d,k)=>{const a=pb(5200),c=pb(900),g=res(2600,2);let go=0;for(let i=0;i<d.length;i++){if(Math.random()<150/sr)go=hasard(.2,1);go*=.985;const n=R();d[i]=(a(n)-c(n)*.6)*.30+c(R())*.28+g(R()*go)*.10;}for(let i=0;i<8000;i++){const u=i/8000;d[i]=d[i]*u+d[d.length-8000+i]*(1-u);}},2);
     b.corne=B(3.4,d=>{const l=pb(420);let p1=0,p2=0;for(let i=0;i<d.length;i++){const t=i/sr;p1=(p1+92.5/sr)%1;p2=(p2+116.5/sr)%1;const e=Math.min(1,t*5)*Math.min(1,Math.max(0,3-t)*3)+.12*Math.exp(-Math.max(0,t-3)*6);d[i]=l((p1*2-1)*.6+(p2*2-1)*.5+R()*.12)*e*.95;}});
     b.queue=B(1.9,d=>{const a=pb(700);for(let i=0;i<d.length;i++){const t=i/sr;let e=0;for(const [q,g]of[[.0,.5],[.10,.8],[.23,.6],[.41,.45],[.66,.3]])if(t>q)e+=g*Math.exp(-(t-q)*7.5);d[i]=a(R(),900*Math.exp(-t*1.6)+140)*e*1.25;}});
@@ -38,6 +45,8 @@ export class Sons{
   al(l){return l[Math.random()*l.length|0];}
   tir(n,fin){if(!this.pret)return;const p=n==='tirP';this.joue(this.al(this.b[n]),p?.56:.62,{v:hasard(.96,1.05),rev:p?.30:.16});if(fin)this.joue(this.b.queue,.42,{v:hasard(.95,1.05)});}
   change(){if(this.pret)this.joue(this.b.change,.5,{v:hasard(.96,1.04)});}corne(){if(this.pret)this.joue(this.b.corne,.45,{pan:-.2,rev:.5});}
+  goupille(){if(this.pret)this.joue(this.b.goupille,.42,{pan:-.35});}lance(){if(this.pret)this.joue(this.b.lance,.4,{pan:-.2});}vide(){if(this.pret)this.joue(this.b.vide,.3);}rebond(p,g){if(this.pret)this.en(p,this.al(this.b.rebond),.55*g,{v:hasard(.9,1.12)});}
+  boum(p){if(!this.pret)return;const {d,pan}=this.ou(p),v=hasard(.92,1.06);this.joue(this.al(this.b.boum),1.25/(1+d*.045),{pan:pan*.6,v,rev:.45,pbas:d>9?Math.max(900,15000/(1+d*.16)):0});setTimeout(()=>{if(this.pret)this.en(p,this.b.gravats,.6,{v:hasard(.9,1.1)});},260);}
   grogne(p,k){if(this.pret)this.en(p,this.al(this.b.cri[k]),[.55,.85,.9,.75][k],{v:hasard(.86,1.14),rev:.35});}
   chair(p,tete){if(this.pret)this.en(p,this.al(this.b.chair),tete?.95:.6,{v:tete?.8:hasard(.95,1.2)});}mur(p){if(this.pret)this.en(p,this.al(this.b.mur),.32,{v:hasard(.8,1.2)});}douille(p){if(this.pret&&Math.random()<.5)this.en(p,this.al(this.b.douille),.11,{v:hasard(.9,1.1)});}
   chute(p){if(this.pret)setTimeout(()=>this.en(p,this.b.corps,.7,{v:hasard(.85,1.1)}),380);}
