@@ -8,7 +8,7 @@ const h2=(x,y,s=0)=>{let n=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.im
 function bruit(x,y,s=0){const i=Math.floor(x),j=Math.floor(y);let a=x-i,b=y-j;a=a*a*(3-2*a);b=b*b*(3-2*b);return(h2(i,j,s)*(1-a)+h2(i+1,j,s)*a)*(1-b)+(h2(i,j+1,s)*(1-a)+h2(i+1,j+1,s)*a)*b;}
 const fbm=(x,y,s=0,o=4)=>{let r=0,a=.5,t=0;for(let k=0;k<o;k++){r+=a*bruit(x*2**k,y*2**k,s+k);t+=a;a*=.5;}return r/t;};
 class Monde{
-  constructor(){this.P=[];this.N=[];this.T=[];this.UV=[];this.LM=[];this.COL=[];this.L=[];this.I=[];this.IC=[];this.cartes=[];this.boites=[];this.feux=[];this.solT=[];}
+  constructor(){this.P=[];this.N=[];this.T=[];this.UV=[];this.LM=[];this.COL=[];this.L=[];this.I=[];this.IC=[];this.cartes=[];this.boites=[];this.feux=[];this.solT=[];this.EM=new Map();}
   // sommet : position, normale, tangente(4), uv (déjà en tuiles), lm [carte,s,t] ou null, teinte, couche
   v(p,n,t,uv,lm,c,l){this.P.push(p[0],p[1],p[2]);this.N.push(n[0],n[1],n[2]);this.T.push(t[0],t[1],t[2],t[3]);this.UV.push(uv[0],uv[1]);if(lm)this.LM.push(lm[0],lm[1],lm[2]);else this.LM.push(-1,0,0);this.COL.push(c[0],c[1],c[2]);this.L.push(l);return this.L.length-1;}
   carte(o,eu,ev,w,h,n,d){d*=w*h>1?this.dens||1:1;const nu=Math.max(2,Math.ceil(w*d)+1),nv=Math.max(2,Math.ceil(h*d)+1);this.cartes.push({o,eu,ev,w,h,n,nu,nv});return this.cartes.length-1;}
@@ -21,11 +21,11 @@ class Monde{
     const du1=uv[1][0]-uv[0][0],dv1=uv[1][1]-uv[0][1],du2=uv[3][0]-uv[0][0],dv2=uv[3][1]-uv[0][1],de=du1*dv2-du2*dv1;let tg=t,sg=1;
     if(Math.abs(de)>1e-9){tg=nor([0,1,2].map(i=>(e1[i]*dv2-e2[i]*dv1)/de));const bt=[0,1,2].map(i=>(e2[i]*du1-e1[i]*du2)/de);sg=dot(cross(n,tg),bt)<0?-1:1;}
     let lm;
-    if(o.vl)lm=[null,null,null,null];else if(o.k)lm=o.k.uv.map(q=>[o.k.id,q[0],q[1]]);
+    if(o.vl||o.em)lm=[null,null,null,null];else if(o.k)lm=o.k.uv.map(q=>[o.k.id,q[0],q[1]]);
     else{const ev=nor(cross(n,t)),pts=[A,B,C,D].map(p=>{const q=sub(p,A);return[dot(q,t),dot(q,ev)];});const x0=Math.min(...pts.map(p=>p[0])),x1=Math.max(...pts.map(p=>p[0])),y0=Math.min(...pts.map(p=>p[1])),y1=Math.max(...pts.map(p=>p[1]));
       const id=this.carte(add(add(A,mul(t,x0)),mul(ev,y0)),t,ev,Math.max(.001,x1-x0),Math.max(.001,y1-y0),n,o.d||4);lm=pts.map(p=>[id,(p[0]-x0)/Math.max(.001,x1-x0),(p[1]-y0)/Math.max(.001,y1-y0)]);}
     const c=o.c||[1,1,1],i=[A,B,C,D].map((p,k)=>this.v(p,o.ns?o.ns[k]:n,[...tg,sg],uv[k],lm[k],c,o.l));
-    (this.mob||(o.calque?this.IC:this.I)).push(i[0],i[1],i[2],i[0],i[2],i[3]);if(o.sol)this.solT.push(A,B,C,A,C,D);return i;}
+    (this.mob||(o.calque?this.IC:this.I)).push(i[0],i[1],i[2],i[0],i[2],i[3]);if(o.em)for(const k of i)this.EM.set(k,o.em);if(o.sol)this.solT.push(A,B,C,A,C,D);return i;}
   // maillage libre éclairé au sommet : pts [[x,y,z]], tri, uvs en tuiles ; normales lissées si o.lisse
   maille(pts,tri,uvs,o){const n=pts.map(()=>[0,0,0]);
     for(let k=0;k<tri.length;k+=3){const f=cross(sub(pts[tri[k+1]],pts[tri[k]]),sub(pts[tri[k+2]],pts[tri[k]]));for(let j=0;j<3;j++){const q=n[tri[k+j]];q[0]+=f[0];q[1]+=f[1];q[2]+=f[2];}}

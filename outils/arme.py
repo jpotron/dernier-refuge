@@ -1,19 +1,19 @@
-# Mitrailleuse légère vue à la première personne, avec avant-bras et gants (corps MPFB). x droite, y avant, z haut ; origine = œil du joueur.
-# usage : blender -b --python arme.py -- <assets> <dossier d'aperçu>
+# Armes vues à la première personne, avec avant-bras et gants (corps MPFB). x droite, y avant, z haut ; origine = œil du joueur.
+# usage : blender -b --python arme.py -- <assets> <dossier d'aperçu> [arme|pistolet]   (arme = mitrailleuse)
 import bpy, bmesh, sys, os, math, json, re
 import numpy as np
 from mathutils import Vector, Matrix, Quaternion
 from mathutils.bvhtree import BVHTree
-OUT, TMP = sys.argv[sys.argv.index('--') + 1:][:2]
+OUT, TMP, *RESTE = sys.argv[sys.argv.index('--') + 1:]; NOM = RESTE[0] if RESTE else 'arme'; PIST = NOM == 'pistolet'
 bpy.ops.wm.read_factory_settings(use_empty=True)
 # matière : couleur linéaire, métal, rugosité, détail (0 métal usé, 1 polymère, 2 tissu, 3 laiton)
 MAT = dict(acier=((.045, .046, .050), .85, .42, 0), arete=((.20, .195, .185), .95, .30, 0), poly=((.022, .023, .022), 0, .58, 1), kaki=((.075, .078, .042), 0, .75, 2), laiton=((.50, .30, .09), 1, .28, 3), cuivre=((.42, .17, .07), 1, .3, 3),
-           maillon=((.03, .03, .03), .7, .5, 0), gant=((.050, .046, .038), 0, .80, 2), manche=((.095, .092, .060), 0, .92, 2), verre=((.5, .55, .6), 0, .08, 1), caout=((.012, .012, .012), 0, .85, 1))
+           maillon=((.03, .03, .03), .7, .5, 0), culasse=((.060, .061, .064), .9, .36, 0), gant=((.050, .046, .038), 0, .80, 2), manche=((.095, .092, .060), 0, .92, 2), verre=((.5, .55, .6), 0, .08, 1), point=((.75, .78, .70), 0, .5, 1), caout=((.012, .012, .012), 0, .85, 1))
 NOMS = list(MAT); MS = [bpy.data.materials.new(n) for n in NOMS]
 for n, m in zip(NOMS, MS): m.use_nodes = True; p = m.node_tree.nodes['Principled BSDF']; p.inputs[0].default_value = (*MAT[n][0], 1); p.inputs['Metallic'].default_value = MAT[n][1]; p.inputs['Roughness'].default_value = MAT[n][2]
-OBJ = []; G = Vector((.115, .30, -.150))   # position de l'arme par rapport à l'œil
+OBJ = []; G = Vector((.060, .345, -.088)) if PIST else Vector((.115, .30, -.150))   # position de l'arme par rapport à l'œil
 def fin(o, mat, bev=.0025, seg=2, groupe='arme'):
-    o.data.materials.clear(); o.data.materials.append(MS[NOMS.index(mat)]); o.data.materials.append(MS[NOMS.index('arete' if mat == 'acier' else mat)])
+    o.data.materials.clear(); o.data.materials.append(MS[NOMS.index(mat)]); o.data.materials.append(MS[NOMS.index('arete' if mat in ('acier', 'culasse') else mat)])
     if bev: 
         m = o.modifiers.new('b', 'BEVEL'); m.width = bev; m.segments = seg; m.limit_method = 'ANGLE'; m.angle_limit = .6; m.material = 1; m.harden_normals = False
     o['g'] = groupe; OBJ.append(o); return o
@@ -27,49 +27,80 @@ def cyl(a, b, r, mat, r2=None, n=20, bev=0, groupe='arme'):
     a = G + Vector(a); b = G + Vector(b); d = b - a
     bpy.ops.mesh.primitive_cone_add(vertices=n, radius1=r, radius2=r if r2 is None else r2, depth=d.length); o = bpy.context.active_object
     o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = Vector((0, 0, 1)).rotation_difference(d.normalized()); o.location = (a + b) / 2; return fin(o, mat, bev, 1, groupe)
-# --- boîtier, couvercle, rail ---
-boite((0, .09, -.008), (.050, .38, .072), 'acier', .004); boite((0, .09, -.050), (.040, .30, .022), 'acier', .003)
-boite((0, .075, .040), (.058, .235, .030), 'acier', .006, seg=3); boite((0, .075, .058), (.024, .22, .008), 'acier', .001)
-for i in range(18): boite((0, -.022 + i * .0115, .0645), (.0215, .0062, .0055), 'acier', .0008, seg=1)
-boite((.0275, .10, -.004), (.006, .17, .034), 'acier', .002); boite((.031, .13, -.004), (.006, .055, .018), 'maillon', .001)      # fenêtre d'éjection
-boite((-.034, .075, .012), (.026, .075, .010), 'acier', .002); cyl((.027, .055, .010), (.062, .055, .010), .005, 'acier', n=12, bev=.001); cyl((.056, .055, .010), (.070, .055, .010), .0085, 'poly', n=14, bev=.002)
-for y in (-.06, -.02, .22, .25):
-    for s in (-1, 1): cyl((s * .0245, y, -.022), (s * .0275, y, -.022), .0048, 'arete', n=10, bev=.0006)
-for y in (.18, -.04): cyl((-.031, y, .036), (.031, y, .036), .0052, 'arete', n=12, bev=.001)
-# hausse
-boite((0, -.045, .062), (.040, .030, .012), 'acier', .002); boite((-.014, -.047, .078), (.005, .016, .026), 'acier', .001); boite((.014, -.047, .078), (.005, .016, .026), 'acier', .001); cyl((-.018, -.047, .072), (.018, -.047, .072), .004, 'acier', n=12)
-# --- canon, emprunt de gaz, cache-flamme ---
-cyl((0, .27, .006), (0, .80, .006), .0115, 'acier', .0095, n=20); cyl((0, .27, .006), (0, .33, .006), .021, 'acier', n=20, bev=.002); cyl((0, .28, -.030), (0, .60, -.030), .0105, 'acier', n=16)
-boite((0, .595, -.012), (.026, .034, .058), 'acier', .003); cyl((0, .79, .006), (0, .865, .006), .0155, 'acier', .0165, n=20, bev=.0015); cyl((0, .862, .006), (0, .8665, .006), .0105, 'caout', n=16)
-for i in range(6):
-    a = i / 6 * 6.283; boite((math.cos(a) * .0155, .832, .006 + math.sin(a) * .0155), (.0042, .044, .0042), 'maillon', .0004, seg=1)
-for i in range(9):   # tôle de protection ajourée
-    for a in (-.9, -.45, 0, .45, .9): boite((math.sin(a) * .026, .345 + i * .027, .006 + math.cos(a) * .026), (.0095, .017, .0022), 'acier', .0007, rot=(0, a, 0), seg=1)
-for a in (-1.15, 1.15, -.225, .225, -.675, .675): boite((math.sin(a) * .026, .455, .006 + math.cos(a) * .026), (.0030, .25, .0022), 'acier', .0005, rot=(0, a, 0), seg=1)
-boite((0, .745, .022), (.012, .020, .022), 'acier', .002); boite((0, .745, .046), (.0028, .005, .030), 'acier', .0005, seg=1)
-for s in (-1, 1): boite((s * .010, .745, .044), (.003, .018, .030), 'acier', .001, rot=(0, s * .22, 0))
-# poignée de transport
-cyl((0, .325, .020), (.034, .335, .070), .006, 'acier', n=12); cyl((.034, .270, .074), (.034, .395, .074), .0125, 'poly', n=16, bev=.004)
-# --- garde-main, poignée, pontet, crosse ---
-boite((0, .385, -.052), (.054, .215, .042), 'poly', .011, seg=3, effile=(.78, 1, 0))
-for i in range(8):
-    for s in (-1, 1): boite((s * .0262, .305 + i * .022, -.050), (.0045, .010, .026), 'poly', .0015, seg=1)
-boite((0, -.052, -.108), (.031, .050, .108), 'poly', .010, seg=3, rot=(-.30, 0, 0)); boite((0, .005, -.066), (.012, .010, .022), 'acier', .002, rot=(.35, 0, 0))
-for p, q in (((0, -.022, -.090), (0, .040, -.092)), ((0, .040, -.092), (0, .058, -.060))): cyl(p, q, .0036, 'acier', n=8)
-boite((0, -.105, -.010), (.044, .030, .066), 'poly', .008, seg=3); cyl((0, -.11, .010), (0, -.30, .006), .0105, 'acier', n=14); cyl((0, -.11, -.030), (0, -.30, -.055), .0085, 'acier', n=14); boite((0, -.305, -.030), (.032, .022, .115), 'caout', .008, seg=3)
-# lampe tactique et bipied replié
-cyl((-.040, .37, .004), (-.040, .465, .004), .0125, 'poly', n=16, bev=.001); cyl((-.040, .455, .004), (-.040, .490, .004), .0165, 'acier', n=18, bev=.0015); cyl((-.040, .488, .004), (-.040, .4915, .004), .0135, 'verre', n=16); boite((-.030, .41, .002), (.014, .035, .014), 'acier', .002)
-for s in (-1, 1): cyl((s * .017, .60, -.040), (s * .021, .40, -.083), .0062, 'acier', n=10); cyl((s * .021, .42, -.079), (s * .021, .385, -.086), .0085, 'caout', n=10, bev=.002)
-# --- caisse à munitions et bande ---
-boite((-.028, .085, -.135), (.098, .125, .118), 'kaki', .009, seg=3); boite((-.028, .085, -.073), (.102, .129, .012), 'kaki', .004); boite((-.079, .085, -.105), (.005, .030, .050), 'poly', .001); boite((-.028, .150, -.135), (.070, .004, .085), 'kaki', .0015)
-path = [Vector((-.066, 0, -.072)), Vector((-.078, 0, -.045)), Vector((-.078, 0, -.015)), Vector((-.064, 0, .010)), Vector((-.045, 0, .021)), Vector((-.022, 0, .024)), Vector((.0, 0, .024))]
-def courbe(t):
-    t = max(0, min(.9999, t)) * (len(path) - 1); i = int(t); f = t - i; P = lambda k: path[max(0, min(len(path) - 1, k))]
-    a, b, c, d = P(i - 1), P(i), P(i + 1), P(i + 2); return .5 * ((2 * b) + (-a + c) * f + (2 * a - 5 * b + 4 * c - d) * f * f + (-a + 3 * b - 3 * c + d) * f ** 3)
-NB = 11; pasb = []
-for i in range(NB):
-    p = courbe((i + .5) / NB); q = courbe((i + 1.5) / NB); pasb.append([(q - p).x, (q - p).z]); g = 'bande%d' % i
-    cyl((p.x, .052, p.z), (p.x, .094, p.z), .0056, 'laiton', n=10, groupe=g); cyl((p.x, .094, p.z), (p.x, .101, p.z), .0056, 'laiton', .0032, n=10, groupe=g); cyl((p.x, .101, p.z), (p.x, .116, p.z), .0031, 'cuivre', .0006, n=8, groupe=g); boite((p.x, .068, p.z), (.0125, .010, .0125), 'maillon', .003, seg=1, groupe=g)
+def mitrailleuse():
+    # --- boîtier, couvercle, rail ---
+    boite((0, .09, -.008), (.050, .38, .072), 'acier', .004); boite((0, .09, -.050), (.040, .30, .022), 'acier', .003)
+    boite((0, .075, .040), (.058, .235, .030), 'acier', .006, seg=3); boite((0, .075, .058), (.024, .22, .008), 'acier', .001)
+    for i in range(18): boite((0, -.022 + i * .0115, .0645), (.0215, .0062, .0055), 'acier', .0008, seg=1)
+    boite((.0275, .10, -.004), (.006, .17, .034), 'acier', .002); boite((.031, .13, -.004), (.006, .055, .018), 'maillon', .001)      # fenêtre d'éjection
+    boite((-.034, .075, .012), (.026, .075, .010), 'acier', .002); cyl((.027, .055, .010), (.062, .055, .010), .005, 'acier', n=12, bev=.001); cyl((.056, .055, .010), (.070, .055, .010), .0085, 'poly', n=14, bev=.002)
+    for y in (-.06, -.02, .22, .25):
+        for s in (-1, 1): cyl((s * .0245, y, -.022), (s * .0275, y, -.022), .0048, 'arete', n=10, bev=.0006)
+    for y in (.18, -.04): cyl((-.031, y, .036), (.031, y, .036), .0052, 'arete', n=12, bev=.001)
+    # hausse
+    boite((0, -.045, .062), (.040, .030, .012), 'acier', .002); boite((-.014, -.047, .078), (.005, .016, .026), 'acier', .001); boite((.014, -.047, .078), (.005, .016, .026), 'acier', .001); cyl((-.018, -.047, .072), (.018, -.047, .072), .004, 'acier', n=12)
+    # --- canon, emprunt de gaz, cache-flamme ---
+    cyl((0, .27, .006), (0, .80, .006), .0115, 'acier', .0095, n=20); cyl((0, .27, .006), (0, .33, .006), .021, 'acier', n=20, bev=.002); cyl((0, .28, -.030), (0, .60, -.030), .0105, 'acier', n=16)
+    boite((0, .595, -.012), (.026, .034, .058), 'acier', .003); cyl((0, .79, .006), (0, .865, .006), .0155, 'acier', .0165, n=20, bev=.0015); cyl((0, .862, .006), (0, .8665, .006), .0105, 'caout', n=16)
+    for i in range(6):
+        a = i / 6 * 6.283; boite((math.cos(a) * .0155, .832, .006 + math.sin(a) * .0155), (.0042, .044, .0042), 'maillon', .0004, seg=1)
+    for i in range(9):   # tôle de protection ajourée
+        for a in (-.9, -.45, 0, .45, .9): boite((math.sin(a) * .026, .345 + i * .027, .006 + math.cos(a) * .026), (.0095, .017, .0022), 'acier', .0007, rot=(0, a, 0), seg=1)
+    for a in (-1.15, 1.15, -.225, .225, -.675, .675): boite((math.sin(a) * .026, .455, .006 + math.cos(a) * .026), (.0030, .25, .0022), 'acier', .0005, rot=(0, a, 0), seg=1)
+    boite((0, .745, .022), (.012, .020, .022), 'acier', .002); boite((0, .745, .046), (.0028, .005, .030), 'acier', .0005, seg=1)
+    for s in (-1, 1): boite((s * .010, .745, .044), (.003, .018, .030), 'acier', .001, rot=(0, s * .22, 0))
+    # poignée de transport
+    cyl((0, .325, .020), (.034, .335, .070), .006, 'acier', n=12); cyl((.034, .270, .074), (.034, .395, .074), .0125, 'poly', n=16, bev=.004)
+    # --- garde-main, poignée, pontet, crosse ---
+    boite((0, .385, -.052), (.054, .215, .042), 'poly', .011, seg=3, effile=(.78, 1, 0))
+    for i in range(8):
+        for s in (-1, 1): boite((s * .0262, .305 + i * .022, -.050), (.0045, .010, .026), 'poly', .0015, seg=1)
+    boite((0, -.052, -.108), (.031, .050, .108), 'poly', .010, seg=3, rot=(-.30, 0, 0)); boite((0, .005, -.066), (.012, .010, .022), 'acier', .002, rot=(.35, 0, 0))
+    for p, q in (((0, -.022, -.090), (0, .040, -.092)), ((0, .040, -.092), (0, .058, -.060))): cyl(p, q, .0036, 'acier', n=8)
+    boite((0, -.105, -.010), (.044, .030, .066), 'poly', .008, seg=3); cyl((0, -.11, .010), (0, -.30, .006), .0105, 'acier', n=14); cyl((0, -.11, -.030), (0, -.30, -.055), .0085, 'acier', n=14); boite((0, -.305, -.030), (.032, .022, .115), 'caout', .008, seg=3)
+    # lampe tactique et bipied replié
+    cyl((-.040, .37, .004), (-.040, .465, .004), .0125, 'poly', n=16, bev=.001); cyl((-.040, .455, .004), (-.040, .490, .004), .0165, 'acier', n=18, bev=.0015); cyl((-.040, .488, .004), (-.040, .4915, .004), .0135, 'verre', n=16); boite((-.030, .41, .002), (.014, .035, .014), 'acier', .002)
+    for s in (-1, 1): cyl((s * .017, .60, -.040), (s * .021, .40, -.083), .0062, 'acier', n=10); cyl((s * .021, .42, -.079), (s * .021, .385, -.086), .0085, 'caout', n=10, bev=.002)
+    # --- caisse à munitions et bande ---
+    boite((-.028, .085, -.135), (.098, .125, .118), 'kaki', .009, seg=3); boite((-.028, .085, -.073), (.102, .129, .012), 'kaki', .004); boite((-.079, .085, -.105), (.005, .030, .050), 'poly', .001); boite((-.028, .150, -.135), (.070, .004, .085), 'kaki', .0015)
+    path = [Vector((-.066, 0, -.072)), Vector((-.078, 0, -.045)), Vector((-.078, 0, -.015)), Vector((-.064, 0, .010)), Vector((-.045, 0, .021)), Vector((-.022, 0, .024)), Vector((.0, 0, .024))]
+    def courbe(t):
+        t = max(0, min(.9999, t)) * (len(path) - 1); i = int(t); f = t - i; P = lambda k: path[max(0, min(len(path) - 1, k))]
+        a, b, c, d = P(i - 1), P(i), P(i + 1), P(i + 2); return .5 * ((2 * b) + (-a + c) * f + (2 * a - 5 * b + 4 * c - d) * f * f + (-a + 3 * b - 3 * c + d) * f ** 3)
+    NB = 11; pasb = []
+    for i in range(NB):
+        p = courbe((i + .5) / NB); q = courbe((i + 1.5) / NB); pasb.append([(q - p).x, (q - p).z]); g = 'bande%d' % i
+        cyl((p.x, .052, p.z), (p.x, .094, p.z), .0056, 'laiton', n=10, groupe=g); cyl((p.x, .094, p.z), (p.x, .101, p.z), .0056, 'laiton', .0032, n=10, groupe=g); cyl((p.x, .101, p.z), (p.x, .116, p.z), .0031, 'cuivre', .0006, n=8, groupe=g); boite((p.x, .068, p.z), (.0125, .010, .0125), 'maillon', .003, seg=1, groupe=g)
+    return NB, pasb
+def pistolet():
+    # 9 mm : axe du canon à z = 0, culasse mobile (groupe bande0), carcasse polymère, lampe sous le canon
+    C = dict(groupe='bande0')
+    boite((0, .050, .004), (.0265, .190, .0245), 'culasse', .0034, seg=3, **C); boite((0, .050, -.009), (.0275, .186, .010), 'culasse', .0012, **C)
+    for i in range(8):
+        for s in (-1, 1): boite((s * .0134, -.036 + i * .0052, .003), (.0016, .0024, .019), 'maillon', .0003, rot=(.18, 0, 0), seg=1, **C)
+    for i in range(5):
+        for s in (-1, 1): boite((s * .0134, .112 + i * .0052, .003), (.0016, .0024, .019), 'maillon', .0003, rot=(.18, 0, 0), seg=1, **C)
+    boite((.0085, .050, .0125), (.0125, .036, .0095), 'caout', .0008, **C); boite((.0125, .0285, .004), (.0030, .012, .0050), 'arete', .0006, **C)
+    boite((-.0068, -.036, .0195), (.0052, .009, .0075), 'acier', .0008, **C); boite((.0068, -.036, .0195), (.0052, .009, .0075), 'acier', .0008, **C); boite((0, -.036, .0170), (.0190, .009, .0035), 'acier', .0006, **C)
+    for x in (-.0068, .0068): cyl((x, -.0409, .0200), (x, -.0402, .0200), .0013, 'point', n=10, **C)
+    boite((0, .136, .0190), (.0034, .008, .0070), 'acier', .0006, **C); cyl((0, .1312, .0195), (0, .1320, .0195), .0013, 'point', n=10, **C)
+    cyl((0, .040, .004), (0, .1475, .004), .0072, 'arete', n=18); cyl((0, .1472, .004), (0, .1479, .004), .0047, 'caout', n=14); cyl((0, .030, -.0085), (0, .1455, -.0085), .0042, 'acier', n=12)
+    # carcasse, rail, pontet, détente
+    boite((0, .040, -.0205), (.0270, .176, .0150), 'poly', .0030, seg=2); boite((0, -.040, -.012), (.0240, .022, .020), 'poly', .005, seg=3)
+    for y in (.088, .100, .112): boite((0, y, -.0290), (.0250, .0050, .0040), 'poly', .0008, seg=1)
+    pts = [(.012, -.030), (.016, -.052), (.026, -.0600), (.048, -.0600), (.060, -.050), (.064, -.028)]
+    for p, q in zip(pts, pts[1:]): cyl((0, p[0], p[1]), (0, q[0], q[1]), .0044, 'poly', n=10)
+    for p in pts[1:-1]: boite((0, p[0], p[1]), (.0088, .0080, .0080), 'poly', .003, seg=2)
+    boite((0, .030, -.0385), (.0070, .0065, .0230), 'acier', .0016, rot=(-.28, 0, 0)); boite((-.0145, .034, -.0180), (.0030, .026, .0055), 'acier', .0010); boite((-.0145, .004, -.0215), (.0036, .010, .0080), 'acier', .0012)
+    for y, z in ((.066, -.021), (.018, -.026)): cyl((-.0140, y, z), (.0140, y, z), .0022, 'arete', n=10)
+    # crosse et chargeur
+    boite((0, -.0250, -.0720), (.0300, .0480, .0980), 'poly', .0100, seg=3, rot=(-.30, 0, 0)); boite((0, -.0385, -.1235), (.0290, .0530, .0110), 'poly', .0035, seg=2, rot=(-.30, 0, 0))
+    for i in range(7):
+        for s in (-1, 1): boite((s * .0150, -.0165 - i * .0031, -.0450 - i * .0098), (.0022, .034, .0036), 'caout', .0009, rot=(-.30, 0, 0), seg=1)
+    # lampe
+    boite((0, .101, -.0440), (.0250, .054, .0240), 'poly', .0050, seg=3); cyl((0, .120, -.0440), (0, .1420, -.0440), .0125, 'acier', n=20, bev=.0015); cyl((0, .1415, -.0440), (0, .1425, -.0440), .0102, 'verre', n=18); boite((0, .0715, -.0440), (.0200, .006, .0120), 'acier', .0015)
+    return 1, [[0, 0, .034]]
+NB, pasb = pistolet() if PIST else mitrailleuse()
 # --- bras : corps MPFB, cinématique inverse à deux os ---
 from bl_ext.user_default.mpfb.services.humanservice import HumanService
 info = HumanService._create_default_human_info_dict(); info['phenotype'].update(dict(gender=1.0, age=.5, muscle=.62, weight=.5, height=.5)); info['phenotype']['race'] = dict(caucasian=1., asian=0., african=0.); info.update(rig='game_engine', eyes='', skin_mhmat='', clothes=[])
@@ -96,14 +127,23 @@ def bras(s, poignet, f, paume, pole, doigts, pouce):
     if p0.dot(Vector((-sg, 0, -.6))) < 0: p0 = -p0
     fr = lambda u, v: Matrix((u, v, u.cross(v))).transposed(); R = fr(f, p) @ fr(f0, p0).transposed()
     pose('hand' + s, Matrix.Translation(T) @ (R @ H.matrix_local.to_3x3()).to_4x4())
-    for nom, ang in list(doigts.items()) + [('thumb', pouce)]:
+    for nom, vs in list(doigts.items()) + [('thumb', pouce)]:   # une liste = directions voulues, dans le repère de la vue
+        for j, v in enumerate(vs if isinstance(vs, list) else []):
+            pb = rig.pose.bones[f'{nom}_0{j + 1}{s}']; bpy.context.view_layer.update(); q = (pb.tail - pb.head).normalized().rotation_difference((R3 @ Vector(v)).normalized()); o = Matrix.Translation(pb.head)
+            pb.matrix = o @ q.to_matrix().to_4x4() @ o.inverted() @ pb.matrix
+    for nom, ang in [(n, a_) for n, a_ in list(doigts.items()) + [('thumb', pouce)] if not isinstance(a_, list)]:
         for j, a_ in enumerate(ang):
             b_ = B[f'{nom}_0{j + 1}{s}']; d_ = (b_.tail_local - b_.head_local).normalized(); ax = d_.cross(p0).normalized()
             if nom == 'thumb': ax = d_.cross((p0 * .75 - th * .66)).normalized()
             pb = rig.pose.bones[b_.name]; pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = Quaternion(b_.matrix_local.to_3x3().inverted() @ ax, a_)
     bpy.context.view_layer.update()
-bras('_r', (.030, -.135, -.088), (-.16, 1, -.10), (-1, -.05, .02), (.7, -.35, -1), dict(index=(.35, .45, .25), middle=(1.05, 1.25, .7), ring=(1.12, 1.25, .7), pinky=(1.15, 1.2, .7)), (.25, .35, .3))
-bras('_l', (-.048, .300, -.118), (.42, .90, .12), (.30, -.12, 1), (-.8, -.1, -1), dict(index=(.72, .85, .5), middle=(.80, .90, .55), ring=(.85, .92, .55), pinky=(.9, .9, .5)), (.05, .30, .25))
+    for nom in ('thumb', 'index', 'middle', 'pinky'): print('DOIGT', s, nom, *[tuple(round(c, 3) for c in (TR @ rig.pose.bones[f'{nom}_0{j}{s}'].tail) - G) for j in (1, 2, 3)])   # articulations dans le repère de l'arme
+if PIST:
+    bras('_r', (.042, -.108, -.050), (-.20, 1, -.12), (-1, -.05, .02), (.75, -.30, -1), dict(index=[(.26, .96, -.05), (-.88, .46, -.08), (-.74, -.64, .0)], middle=(1.02, 1.30, .75), ring=(1.10, 1.30, .75), pinky=(1.15, 1.25, .75)), [(-.92, .38, .10), (-.50, .86, -.02), (.0, 1, -.10)])
+    bras('_l', (-.058, -.072, -.098), (.36, .93, .06), (.93, -.36, .10), (-.8, -.25, -1), dict(index=(.95, 1.05, .55), middle=(1.0, 1.05, .55), ring=(1.05, 1.05, .55), pinky=(1.1, 1.05, .55)), [(.10, .90, .42), (.12, .98, .10), (.10, .99, -.06)])
+else:
+    bras('_r', (.030, -.135, -.088), (-.16, 1, -.10), (-1, -.05, .02), (.7, -.35, -1), dict(index=(.35, .45, .25), middle=(1.05, 1.25, .7), ring=(1.12, 1.25, .7), pinky=(1.15, 1.2, .7)), (.25, .35, .3))
+    bras('_l', (-.048, .300, -.118), (.42, .90, .12), (.30, -.12, 1), (-.8, -.1, -1), dict(index=(.72, .85, .5), middle=(.80, .90, .55), ring=(.85, .92, .55), pinky=(.9, .9, .5)), (.05, .30, .25))
 dg = bpy.context.evaluated_depsgraph_get(); me = bpy.data.meshes.new_from_object(hu.evaluated_get(dg), preserve_all_data_layers=True, depsgraph=dg); me.transform(TR @ hu.matrix_world)
 aid = {g.index: g.name for g in hu.vertex_groups}; mainre = re.compile(r'^(hand|thumb|index|middle|ring|pinky)_')
 for genre in ('gant', 'manche'):
@@ -166,11 +206,13 @@ for g in groupes:
     tab[g] = [deb, len(I) - deb]
 A = np.array(V); print('ARME', len(A), 'sommets', len(I) // 3, 'triangles', {k: v[1] // 3 for k, v in tab.items() if 'bande' not in k})
 buf = np.zeros(len(A), dtype=[('p', '<f4', 3), ('n', 'i1', 4), ('c', 'u1', 4), ('m', 'u1', 4)]); buf['p'] = A[:, :3]; buf['n'][:, :3] = np.round(A[:, 3:6] * 127); buf['c'] = np.round(np.clip(A[:, 6:10], 0, 1) * 255); buf['m'][:, :3] = np.round(A[:, 10:13] * 255)
-open(os.path.join(OUT, 'arme.bin'), 'wb').write(buf.tobytes() + np.array(I, np.uint16).tobytes())
-json.dump(dict(nv=len(A), ni=len(I), groupes=tab, bande=pasb, bouche=[G.x, G.z + .006, -(G.y + .87)], ejection=[G.x + .034, G.z - .004, -(G.y + .13)], lampe=[G.x - .04, G.z + .004, -(G.y + .49)]), open(os.path.join(OUT, 'arme.json'), 'w'))
-# --- aperçus ---
+open(os.path.join(OUT, NOM + '.bin'), 'wb').write(buf.tobytes() + np.array(I, np.uint16).tobytes())
+json.dump(dict(nv=len(A), ni=len(I), groupes=tab, bande=pasb, **(dict(bouche=[G.x, G.z + .004, -(G.y + .150)], ejection=[G.x + .014, G.z + .014, -(G.y + .050)], lampe=[G.x, G.z - .044, -(G.y + .143)]) if PIST else dict(bouche=[G.x, G.z + .006, -(G.y + .87)], ejection=[G.x + .034, G.z - .004, -(G.y + .13)], lampe=[G.x - .04, G.z + .004, -(G.y + .49)]))), open(os.path.join(OUT, NOM + '.json'), 'w'))
+# --- aperçus (sauf si « vite » est demandé) ---
+if 'vite' in RESTE: sys.exit(0)
 sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = 10; sc.cycles.use_denoising = True; w = bpy.data.worlds.new('w'); w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.5, .5, .55, 1); sc.world = w
 bpy.ops.object.light_add(type='SUN'); s = bpy.context.active_object; s.data.energy = 4; s.rotation_euler = (.8, .5, .3); sc.render.resolution_x = 760; sc.render.resolution_y = 430
 def vue(nom, loc, rot, fov):
     bpy.ops.object.camera_add(location=loc, rotation=rot); c = bpy.context.active_object; c.data.clip_start = .01; c.data.angle = fov; sc.camera = c; sc.render.filepath = os.path.join(TMP, nom); bpy.ops.render.render(write_still=True)
-vue('arme_vue.png', (0, 0, 0), (math.pi / 2, 0, 0), math.radians(75)); vue('arme_cote.png', (-1.0, .45, .15), (math.radians(78), 0, math.radians(-90)), math.radians(52))
+vue(NOM + '_vue.png', (0, 0, 0), (math.pi / 2, 0, 0), math.radians(75)); vue(NOM + '_cote.png', (-.42, .42, .02) if PIST else (-1.0, .45, .15), (math.radians(72 if PIST else 78), 0, math.radians(-90)), math.radians(52))
+if PIST: vue(NOM + '_droite.png', (.50, .40, .02), (math.radians(72), 0, math.radians(90)), math.radians(52))
