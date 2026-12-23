@@ -1,6 +1,6 @@
 // Boîte à outils géométrique du générateur de ville : quadrilatères avec carte de lumière, pièces éclairées au sommet, collisions.
-const TUILE=[5,3,4,2,5,3,2,2.5,3,3,2.2,4,0,3,0,1.5]; // mètres couverts par chaque matériau (0 = atlas)
-const M={ASPHALTE:0,TROTTOIR:1,PIERRE:2,BRIQUE:3,BETON:4,ARDOISE:5,BOIS:6,METAL:7,GRAVATS:8,TERRE:9,RIDEAU:10,CREPI:11,FENETRE:12,INTERIEUR:13,ATLAS:14,TISSU:15};
+const TUILE=[5,3,4,2,5,3,2,2.5,3,3,2.2,4,0,3,0,1.5, 4,4,6,0]; // mètres couverts par chaque matériau (0 = atlas)
+const M={ASPHALTE:0,TROTTOIR:1,PIERRE:2,BRIQUE:3,BETON:4,ARDOISE:5,BOIS:6,METAL:7,GRAVATS:8,TERRE:9,RIDEAU:10,CREPI:11,FENETRE:12,INTERIEUR:13,ATLAS:14,TISSU:15,HERBE:16,SOUSBOIS:17,ROCHE:18,FEUILLE:19}; // 16 à 19 : matières de la vallée, rangées à la place de couches inutilisées (W.rem)
 function alea(s){let a=s>>>0||1;const f=()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};f.e=(x,y)=>x+(y-x)*f();f.i=(x,y)=>Math.floor(f.e(x,y+1));f.c=t=>t[Math.floor(f()*t.length)];return f;}
 const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],len=a=>Math.hypot(a[0],a[1],a[2]),nor=a=>{const l=len(a)||1;return[a[0]/l,a[1]/l,a[2]/l];};
@@ -8,9 +8,14 @@ const h2=(x,y,s=0)=>{let n=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.im
 function bruit(x,y,s=0){const i=Math.floor(x),j=Math.floor(y);let a=x-i,b=y-j;a=a*a*(3-2*a);b=b*b*(3-2*b);return(h2(i,j,s)*(1-a)+h2(i+1,j,s)*a)*(1-b)+(h2(i,j+1,s)*(1-a)+h2(i+1,j+1,s)*a)*b;}
 const fbm=(x,y,s=0,o=4)=>{let r=0,a=.5,t=0;for(let k=0;k<o;k++){r+=a*bruit(x*2**k,y*2**k,s+k);t+=a;a*=.5;}return r/t;};
 class Monde{
-  constructor(){this.P=[];this.N=[];this.T=[];this.UV=[];this.LM=[];this.COL=[];this.L=[];this.I=[];this.IC=[];this.cartes=[];this.boites=[];this.feux=[];this.solT=[];this.EM=new Map();}
+  constructor(){this.P=[];this.N=[];this.T=[];this.UV=[];this.LM=[];this.COL=[];this.L=[];this.I=[];this.IC=[];this.cartes=[];this.boites=[];this.feux=[];this.solT=[];this.EM=new Map();this.objets=[];this.IF=[];this.MX=new Map();this.rem={};this.occ=[];}
+  // feuillage : carte découpée, éclairée au sommet, traversée par les balles ; mx = souplesse au vent de chaque coin
+  feuille(q,uv,ns,cs,mx){const i=q.map((p,k)=>this.v(p,ns[k],[1,0,0,1],uv[k],null,cs[k],M.FEUILLE,[mx[k],0]));this.IF.push(i[0],i[1],i[2],i[0],i[2],i[3]);}
+  // objet qui peut exploser : ses triangles sont ceux ajoutés depuis i0 (voir objets.js)
+  marque(t,x,y,z,a,L,w,h,i0,f=-1){this.objets.push({t,x,y,z,a,L,w,h,f,i0,i1:this.I.length});}
   // sommet : position, normale, tangente(4), uv (déjà en tuiles), lm [carte,s,t] ou null, teinte, couche
-  v(p,n,t,uv,lm,c,l){this.P.push(p[0],p[1],p[2]);this.N.push(n[0],n[1],n[2]);this.T.push(t[0],t[1],t[2],t[3]);this.UV.push(uv[0],uv[1]);if(lm)this.LM.push(lm[0],lm[1],lm[2]);else this.LM.push(-1,0,0);this.COL.push(c[0],c[1],c[2]);this.L.push(l);return this.L.length-1;}
+  // mx : deux réglages libres des sommets sans carte de lumière (mélange de matières du terrain, souplesse du feuillage)
+  v(p,n,t,uv,lm,c,l,mx){l=this.rem[l]??l;if(mx)this.MX.set(this.L.length,mx);this.P.push(p[0],p[1],p[2]);this.N.push(n[0],n[1],n[2]);this.T.push(t[0],t[1],t[2],t[3]);this.UV.push(uv[0],uv[1]);if(lm)this.LM.push(lm[0],lm[1],lm[2]);else this.LM.push(-1,0,0);this.COL.push(c[0],c[1],c[2]);this.L.push(l);return this.L.length-1;}
   carte(o,eu,ev,w,h,n,d){d*=w*h>1?this.dens||1:1;const nu=Math.max(2,Math.ceil(w*d)+1),nv=Math.max(2,Math.ceil(h*d)+1);this.cartes.push({o,eu,ev,w,h,n,nu,nv});return this.cartes.length-1;}
   // quadrilatère ABCD (sens direct vu de face). o : l couche, c teinte, uv [[u,v]*4] en tuiles, m [u0,v0] décalage en m, d densité lumière, k carte partagée {id,uv:[[s,t]*4]}, sol, calque
   quad(A,B,C,D,o){
@@ -29,7 +34,7 @@ class Monde{
   // maillage libre éclairé au sommet : pts [[x,y,z]], tri, uvs en tuiles ; normales lissées si o.lisse
   maille(pts,tri,uvs,o){const n=pts.map(()=>[0,0,0]);
     for(let k=0;k<tri.length;k+=3){const f=cross(sub(pts[tri[k+1]],pts[tri[k]]),sub(pts[tri[k+2]],pts[tri[k]]));for(let j=0;j<3;j++){const q=n[tri[k+j]];q[0]+=f[0];q[1]+=f[1];q[2]+=f[2];}}
-    const b=pts.map((p,i)=>{const nn=nor(n[i]);let t=Math.abs(nn[1])<.9?nor(cross([0,1,0],nn)):[1,0,0];return this.v(p,nn,[...t,1],uvs[i],null,o.cs?o.cs[i]:o.c||[1,1,1],o.l);});
+    const b=pts.map((p,i)=>{const nn=o.ns?o.ns[i]:nor(n[i]);let t=o.tx?nor(sub([1,0,0],mul(nn,nn[0]))):Math.abs(nn[1])<.9?nor(cross([0,1,0],nn)):[1,0,0];return this.v(p,nn,[...t,1],uvs[i],null,o.cs?o.cs[i]:o.c||[1,1,1],o.l,o.mx&&o.mx[i]);});
     for(const i of tri)(this.mob||this.I).push(b[i]);if(o.sol)for(const i of tri)this.solT.push(pts[i]);}
   // boîte orientée : centre, demi-tailles, matrice colonnes [ex,ey,ez], faces à omettre
   boite(c,h,R,o){R=R||[[1,0,0],[0,1,0],[0,0,1]];const P=(x,y,z)=>add(add(add(c,mul(R[0],x*h[0])),mul(R[1],y*h[1])),mul(R[2],z*h[2]));

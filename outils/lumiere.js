@@ -1,5 +1,5 @@
 // Calcule la lumière (soleil, ciel, rebonds, feux), la visibilité et la navigation, puis écrit les fichiers du jeu.
-// node outils/lumiere.js <rayons par point> <dossier temporaire> [densité] [carte : ville|port] [dossier de sortie]
+// node outils/lumiere.js <rayons par point> <dossier temporaire> [densité] [carte : ville|port|vallee] [dossier de sortie]
 const {Worker,isMainThread,parentPort,workerData}=require('worker_threads');const fs=require('fs'),path=require('path'),zlib=require('zlib');const {BVH}=require('../js/bvh.js');
 const MAXL=4;let SOL=[0,1,0],SOLEIL=[0,0,0]; // soleil ou lune : fixés par la carte
 const ALB=[[.073,.07,.066],[.166,.153,.136],[.36,.314,.247],[.159,.088,.067],[.203,.195,.178],[.087,.091,.097],[.095,.059,.035],[.297,.273,.263],[.151,.12,.101],[.118,.085,.032],[.212,.194,.183],[.222,.161,.116],[.084,.078,.067],[.219,.196,.151],[.2,.17,.13],[.204,.194,.178]];
@@ -27,18 +27,20 @@ function moteur(D){ // intégrateur partagé par les fils
 if(!isMainThread){const D=workerData,E=moteur(D),{jobs,P,Nn,out}=D;
   if(D.mode==='points'){for(let b=Atomics.add(jobs,0,1);b*512<P.length/3;b=Atomics.add(jobs,0,1)){for(let i=b*512;i<Math.min(P.length/3,b*512+512);i++)E.point(P[i*3],P[i*3+1],P[i*3+2],Nn[i*3],Nn[i*3+1],Nn[i*3+2],D.N,out,i*4);}}
   if(D.sondes){const S=D.sondes;for(let i=Atomics.add(jobs,1,1);i<S.length/3;i=Atomics.add(jobs,1,1))E.sonde(S[i*3],S[i*3+1],S[i*3+2],Math.max(96,D.N*3),D.outS,i*13);}
-  if(D.vues){const V=D.vues,nc=D.nc;for(let i=Atomics.add(jobs,2,1);i<V.length/3;i=Atomics.add(jobs,2,1)){const rs=D.RV;for(let r=0;r<rs;r++){const x=V[i*3]+(E.al()-.5)*D.PV,z=V[i*3+2]+(E.al()-.5)*D.PV,y=V[i*3+1]+.5+E.al()*1.5,p=E.al()*6.2832,q=E.al(),el=r%4?(q-.35)*.8:q*1.4,c=Math.cos(el);const t=E.B.lance(x,y,z,Math.cos(p)*c,Math.sin(el),Math.sin(p)*c,300);if(t>=0)D.pvs[i*nc+D.ct[t]]=1;}}}
+  if(D.vues){const V=D.vues,nc=D.nc;for(let i=Atomics.add(jobs,2,1);i<V.length/3;i=Atomics.add(jobs,2,1)){const rs=D.RV;for(let r=0;r<rs;r++){const x=V[i*3]+(E.al()-.5)*D.PV,z=V[i*3+2]+(E.al()-.5)*D.PV,y=V[i*3+1]+.5+E.al()*1.5,p=E.al()*6.2832,q=E.al(),el=r%4?(q-.35)*.8:q*1.4,c=Math.cos(el);const dx=Math.cos(p)*c,dy=Math.sin(el),dz=Math.sin(p)*c;let u=0;for(let q=0;q<24;q++){const t=E.B.lance(x+dx*u,y+dy*u,z+dz*u,dx,dy,dz,300);if(t<0)break;D.pvs[i*nc+D.ct[t]]=1;if(t<D.TP)break;u+=E.B.t+.02;}}}}
   parentPort.postMessage('ok');return;}
 // ───────────── fil principal ─────────────
 {const o=require("os");o.setPriority(o.constants.priority.PRIORITY_LOW);} // laisse le PC utilisable
 const DENS=+(process.argv[4]||1),N=+(process.argv[2]||16),TMP=process.argv[3]||'.',t0=Date.now(),top=m=>console.log(((Date.now()-t0)/1000).toFixed(1)+' s',m);
 const sh=(T,a)=>{const n=typeof a==='number'?a:a.length,b=new T(new SharedArrayBuffer(n*T.BYTES_PER_ELEMENT));if(typeof a!=='number')b.set(a);return b;};
-const NOM=process.argv[5]||'ville',W=require('./'+NOM+'.js')(DENS);const nv=W.L.length;{const v=W.soleil||[-.86,.36,-.20],l=Math.hypot(...v);SOL=v.map(x=>x/l);SOLEIL=W.couleurSoleil||[3.5,2.15,1.15];}const LAMPES=W.lampes||[];top(NOM+' '+W.I.length/3+' triangles');
+const NOM=process.argv[5]||'ville',W=require('./'+NOM+'.js')(DENS);for(const k in W.alb||{})ALB[k]=W.alb[k];const nv=W.L.length;{const v=W.soleil||[-.86,.36,-.20],l=Math.hypot(...v);SOL=v.map(x=>x/l);SOLEIL=W.couleurSoleil||[3.5,2.15,1.15];}const LAMPES=W.lampes||[];top(NOM+' '+W.I.length/3+' triangles');
 // triangles rangés par secteur de 16 m
 const TC=16;const secteurs=(I)=>{const m=new Map();for(let i=0;i<I.length;i+=3){let x=0,z=0;for(let k=0;k<3;k++){x+=W.P[I[i+k]*3]/3;z+=W.P[I[i+k]*3+2]/3;}const c=Math.floor(x/TC)+','+Math.floor(z/TC);if(!m.has(c))m.set(c,[]);m.get(c).push(I[i],I[i+1],I[i+2]);}return m;};
-const so=secteurs(W.I),sc=secteurs(W.IC),cles=[...new Set([...so.keys(),...sc.keys()])],nc=cles.length;
+const so=secteurs(W.I),sc=secteurs(W.IC),sf=secteurs(W.IF),cles=[...new Set([...so.keys(),...sc.keys(),...sf.keys()])],nc=cles.length;
 const tri=[],nt=[],ab=[],ct=[];const pushT=(I,c)=>{for(let i=0;i<I.length;i+=3){const p=[0,1,2].map(k=>[W.P[I[i+k]*3],W.P[I[i+k]*3+1],W.P[I[i+k]*3+2]]);const a=p[1].map((v,k)=>v-p[0][k]),b=p[2].map((v,k)=>v-p[0][k]);let n=[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];const l=Math.hypot(...n);if(l<1e-9)continue;tri.push(...p[0],...p[1],...p[2]);nt.push(n[0]/l,n[1]/l,n[2]/l);const L=W.L[I[i]],q=ALB[L];for(let k=0;k<3;k++)ab.push(Math.min(.75,q[k]*W.COL[I[i]*3+k]));ct.push(c);}};
 cles.forEach((k,c)=>pushT(so.get(k)||[],c));
+// arbres : des cônes invisibles arrêtent la lumière à la place des feuillages, mais pas le regard
+const TP=ct.length;for(const [x,y,z,r,h]of W.occ){const c=cles.indexOf(Math.floor(x/TC)+','+Math.floor(z/TC));for(let i=0;i<6;i++){const a=i*Math.PI/3,b=a+Math.PI/3,p=[[x+Math.cos(a)*r,y,z+Math.sin(a)*r],[x,y+h,z],[x+Math.cos(b)*r,y,z+Math.sin(b)*r]],m=a+Math.PI/6,q=Math.hypot(h,r*.866);tri.push(...p[0],...p[1],...p[2]);nt.push(Math.cos(m)*h/q,r*.866/q,Math.sin(m)*h/q);ab.push(...ALB[13]);ct.push(Math.max(0,c));}}
 let bvh=new BVH(Float32Array.from(tri));bvh={F:sh(Float32Array,bvh.F),T:sh(Float32Array,bvh.T),id:sh(Uint32Array,bvh.id),n:bvh.n};top('arbre de rayons');
 // ciel : photo HDR étalonnée (même formule que ciel.py)
 const CW=128,CH=32,ciel=sh(Float32Array,CW*CH*3),phS=Math.atan2(SOL[2],SOL[0])/(2*Math.PI);
@@ -61,7 +63,7 @@ const PS=2,SX=GX*PAS/PS|0,SZ=GZ*PAS/PS|0,sIdx=new Int16Array(SX*SZ).fill(-1),sP=
 const PV=4,VX=Math.ceil(GX*PAS/PV),VZ=Math.ceil(GZ*PAS/PV),vIdx=new Int16Array(VX*VZ).fill(-1),vP=[];for(let j=0;j<VZ;j++)for(let i=0;i<VX;i++){let h=-9,n=0;for(let b=0;b<8;b++)for(let a=0;a<8;a++){const c=(j*8+b)*GX+i*8+a;if(j*8+b<GZ&&i*8+a<GX&&at[c]){h=Math.max(h,haut[c]);n++;}}if(n){vIdx[j*VX+i]=vP.length/3;vP.push(X0+(i+.5)*PV,h,Z0+(j+.5)*PV);}}
 const pvs=sh(Uint8Array,vP.length/3*nc),outS=sh(Float32Array,sP.length/3*13),jobs=sh(Int32Array,4);
 top(np+' points, '+sP.length/3+' sondes, '+vP.length/3+' cases de vue, '+nc+' secteurs');
-const com={bvh,nt:sh(Float32Array,nt),ab:sh(Float32Array,ab),ct:sh(Uint16Array,ct),ciel,CW,CH,feux:W.feux,projos:W.projos,lampes:LAMPES,SOL,SOLEIL,jobs,P,Nn,out,N,mode:'points',sondes:sh(Float32Array,sP),outS,vues:sh(Float32Array,vP),PV,nc,pvs,RV:N>32?16000:6000};
+const com={bvh,nt:sh(Float32Array,nt),ab:sh(Float32Array,ab),ct:sh(Uint16Array,ct),ciel,CW,CH,feux:W.feux,projos:W.projos,lampes:LAMPES,SOL,SOLEIL,jobs,P,Nn,out,N,mode:'points',sondes:sh(Float32Array,sP),outS,vues:sh(Float32Array,vP),PV,nc,pvs,TP,RV:N>32?16000:6000};
 const nf=Math.max(2,require('os').cpus().length-1);
 Promise.all(Array.from({length:nf},(_,i)=>new Promise((ok,ko)=>{const w=new Worker(__filename,{workerData:{...com,graine:i*7919+13}});w.on('message',ok);w.on('error',ko);}))).then(()=>{top('lumière calculée');
   // points invalides (enterrés) et débruitage carte par carte
@@ -79,15 +81,15 @@ Promise.all(Array.from({length:nf},(_,i)=>new Promise((ok,ko)=>{const w=new Work
   if(W.ciel){const w=1024,h=256,d=new Uint8Array(w*h*3);let gr=5;const al=()=>{gr=(gr*1664525+1013904223)>>>0;return gr/4294967296;};for(let j=0;j<h;j++)for(let i=0;i<w;i++){const a=((i+.5)/w-217.6/360+phS)*2*Math.PI,e=(1-(j+.5)/h)*Math.PI/2;W.ciel(Math.cos(a)*Math.cos(e),Math.sin(e),Math.sin(a)*Math.cos(e)).forEach((q,k)=>d[(j*w+i)*3+k]=Math.max(0,Math.min(255,Math.floor(Math.sqrt(q/W.cielMax)*255+al()))));}png(path.join(TMP,'ciel.png'),w,h,3,d);}
   // sommets libres : les invalides reprennent la moyenne de leurs voisins de triangle, sinon une valeur sombre
   const lv=new Float32Array(nv*4).fill(-1);vl.forEach((v,i)=>{for(let k=0;k<4;k++)lv[v*4+k]=out[(nx+i)*4+k];});for(const [v,c]of W.EM){for(let k=0;k<3;k++)lv[v*4+k]=c[k];lv[v*4+3]=0;}
-  for(let it=0;it<3;it++)for(let i=0;i<W.I.length;i+=3){const t=[W.I[i],W.I[i+1],W.I[i+2]];if(W.LM[t[0]*3]>=0)continue;for(let k=0;k<3;k++){const a=t[k];if(lv[a*4+3]>=0)continue;for(const b of[t[(k+1)%3],t[(k+2)%3]])if(lv[b*4+3]>=0){for(let q=0;q<4;q++)lv[a*4+q]=lv[b*4+q]*(q<3?.8:1);break;}}}
+  for(let it=0;it<3;it++)for(const S of[W.I,W.IF])for(let i=0;i<S.length;i+=3){const t=[S[i],S[i+1],S[i+2]];if(W.LM[t[0]*3]>=0)continue;for(let k=0;k<3;k++){const a=t[k];if(lv[a*4+3]>=0)continue;for(const b of[t[(k+1)%3],t[(k+2)%3]])if(lv[b*4+3]>=0){for(let q=0;q<4;q++)lv[a*4+q]=lv[b*4+q]*(q<3?.8:1);break;}}}
   // écriture : sommets de 32 octets rangés par secteur
   const mn=[1e9,1e9,1e9],mx=[-1e9,-1e9,-1e9];for(let i=0;i<nv*3;i++){mn[i%3]=Math.min(mn[i%3],W.P[i]);mx[i%3]=Math.max(mx[i%3],W.P[i]);}
-  const nou=new Int32Array(nv).fill(-1);let q=0;const idx=[],meta=[];for(const [i,k]of cles.entries()){const b=[1e9,1e9,1e9,-1e9,-1e9,-1e9],e=[];for(const S of[so.get(k)||[],sc.get(k)||[]]){e.push(idx.length,S.length);for(const v of S){if(nou[v]<0)nou[v]=q++;idx.push(nou[v]);for(let a=0;a<3;a++){b[a]=Math.min(b[a],W.P[v*3+a]);b[a+3]=Math.max(b[a+3],W.P[v*3+a]);}}}meta.push([...e,...b.map(v=>+v.toFixed(2))]);}
+  const nou=new Int32Array(nv).fill(-1);let q=0;const idx=[],meta=[];for(const [i,k]of cles.entries()){const b=[1e9,1e9,1e9,-1e9,-1e9,-1e9],e=[];for(const S of[so.get(k)||[],sc.get(k)||[],...(W.IF.length?[sf.get(k)||[]]:[])]){e.push(idx.length,S.length);for(const v of S){if(nou[v]<0)nou[v]=q++;idx.push(nou[v]);for(let a=0;a<3;a++){b[a]=Math.min(b[a],W.P[v*3+a]);b[a+3]=Math.max(b[a+3],W.P[v*3+a]);}}}meta.push([...e.slice(0,4),...b.map(v=>+v.toFixed(2)),...e.slice(4)]);}
   const portail=[idx.length,W.portail.map(l=>l.length)];for(const l of W.portail)for(const v of l){if(nou[v]<0)nou[v]=q++;idx.push(nou[v]);}
   const buf=Buffer.alloc(q*32),i8=v=>Math.max(-127,Math.min(127,Math.round(v*127)));
   for(let v=0;v<nv;v++){const i=nou[v];if(i<0)continue;let o=i*32;for(let a=0;a<3;a++)buf.writeUInt16LE(Math.round((W.P[v*3+a]-mn[a])/(mx[a]-mn[a])*65535),o+a*2);buf.writeUInt16LE(W.L[v],o+6);for(let a=0;a<3;a++){buf.writeInt8(i8(W.N[v*3+a]),o+8+a);buf.writeInt8(i8(W.T[v*4+a]),o+12+a);}buf.writeInt8(W.T[v*4+3]>0?127:-127,o+15);
     for(let a=0;a<2;a++)buf.writeInt16LE(Math.max(-32768,Math.min(32767,Math.round(W.UV[v*2+a]*2048))),o+16+a*2);const li=W.LM[v*3]>=0;
-    if(li){const c=cartes[W.LM[v*3]];buf.writeUInt16LE(Math.round((c.x+.5+W.LM[v*3+1]*(c.nu-1))/TA*65535),o+20);buf.writeUInt16LE(Math.round((c.y+.5+W.LM[v*3+2]*(c.nv-1))/TA*65535),o+22);}else{for(let a=0;a<3;a++)buf[o+24+a]=enc(Math.max(.012,lv[v*4+a]));buf[o+27]=Math.round(Math.max(0,lv[v*4+3])*255);}
+    if(li){const c=cartes[W.LM[v*3]];buf.writeUInt16LE(Math.round((c.x+.5+W.LM[v*3+1]*(c.nu-1))/TA*65535),o+20);buf.writeUInt16LE(Math.round((c.y+.5+W.LM[v*3+2]*(c.nv-1))/TA*65535),o+22);}else{for(let a=0;a<3;a++)buf[o+24+a]=enc(Math.max(.012,lv[v*4+a]));buf[o+27]=Math.round(Math.max(0,lv[v*4+3])*255);const mx=W.MX.get(v);if(mx)for(let a=0;a<2;a++)buf.writeUInt16LE(Math.round(Math.max(0,Math.min(1,mx[a]))*65535),o+20+a*2);}
     for(let a=0;a<3;a++)buf[o+28+a]=Math.min(255,Math.round(W.COL[v*3+a]*85));buf[o+31]=li?0:255;}
   const A=process.argv[6]||path.join(__dirname,'../assets');fs.writeFileSync(path.join(A,NOM+'.bin'),Buffer.concat([buf,Buffer.from(Uint32Array.from(idx).buffer)]));
   // navigation (4 bits libre + hauteur), sondes, visibilité

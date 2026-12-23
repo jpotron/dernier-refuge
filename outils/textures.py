@@ -1,5 +1,5 @@
 # Matériaux de la ville (1024², répétables) : photos Poly Haven CC0 + usure calculée.
-# usage : blender -b --python textures.py -- <src textures> <sortie> [couches séparées par des virgules]
+# usage : blender -b --python textures.py -- <src textures> <sortie> [couches séparées par des virgules : 0 à 15, herbe, sousbois, rocaille]
 import bpy, sys, os, time
 import numpy as np
 A = sys.argv[sys.argv.index('--') + 1:]; SRC, OUT = A[:2]; SEL = A[2].split(',') if len(A) > 2 else None
@@ -45,11 +45,12 @@ def pn(n, k=1.): n = n * 2 - 1; n[..., :2] *= k; return n / np.linalg.norm(n, ax
 srgb = lambda x: np.where(x <= .0031308, x * 12.92, 1.055 * np.clip(x, 1e-6, None) ** (1 / 2.4) - .055)
 VIG = {}
 def save(i, nom, alb, n, r):
+    ref = f'{i:02d}' if isinstance(i, int) else i
     for suf, px3 in (('', srgb(np.clip(alb, 0, 1))), ('n', np.stack([n[..., 0] * .5 + .5, n[..., 1] * .5 + .5, np.clip(r, .03, 1)], -1))):
         im = bpy.data.images.new(nom + suf, N, N); im.colorspace_settings.name = 'Non-Color'; px = np.ones((N, N, 4), np.float32); px[..., :3] = np.clip(px3, 0, 1)
-        im.pixels.foreach_set(px.ravel()); im.file_format = 'WEBP'; im.filepath_raw = os.path.join(OUT, f'{i:02d}{suf}.webp'); im.save(quality=84 if suf == '' else 88)
+        im.pixels.foreach_set(px.ravel()); im.file_format = 'WEBP'; im.filepath_raw = os.path.join(OUT, f'{ref}{suf}.webp'); im.save(quality=84 if suf == '' else 88)
     m = np.concatenate([np.clip(srgb(np.clip(alb, 0, 1)), 0, 1)[::4, ::4], (n * .5 + .5)[::4, ::4], np.repeat(r[::4, ::4, None], 3, 2)], 0)
-    np.save(os.path.join(OUT, f'v{i:02d}.npy'), m.astype(np.float16)); print('COUCHE', i, nom, 'albedo moyen', [round(float(x), 3) for x in alb.mean((0, 1))], flush=True)
+    np.save(os.path.join(OUT, f'v{ref}.npy'), m.astype(np.float16)); print('COUCHE', i, nom, 'albedo moyen', [round(float(x), 3) for x in alb.mean((0, 1))], flush=True)
 
 def asphalte():
     g = grain('coast_sand_01', 5); g2 = grain('aerial_grass_rock', 9); f1, f2, idc = voro(150, 3); st = ss(.42, .2, f1) * ss(.35, .75, idc)
@@ -144,7 +145,27 @@ def fenetres():
             cb = np.array([.36, .34, .30]) if not shop else np.array([.060, .065, .06]); ca = cb * (.45 + .75 * d[..., None]); e = ss(.52, .58, d * .5 + d2 * .5); ca = mix(ca, np.array([.13, .095, .065]) * np.ones((H_, W, 3)), e * .8); a = np.where(cad[..., None], ca, verre); hh = np.where(cad, 1.0, 0); rr = np.where(cad, .72, rr)
         alb[sl] = a; h[sl] = hh; r[sl] = rr
     return alb, norm(h * 1.3, 1.2), r
+# matières de la vallée : elles remplacent des couches inutilisées par cette carte (voir « couches » dans js/cartes.js)
+def lum1(a): l = a.mean(2, keepdims=True); return l / l.mean()
+def herbe():    # herbe rase mouillée, brins couchés, quelques feuilles mortes
+    a = photo('forrest_ground_01'); l = lum1(a); vert = ss(-.02, .05, a[..., 1] - a[..., 0]); g = grain('forrest_ground_01', 14); big = fbm(3, 211); mid = fbm(9, 212)
+    br = np.clip(fbm(90, 213, 3, 26, xx + (fbm(5, 214) - .5) * .25, yy + (fbm(5, 215) - .5) * .12), 0, 1); br2 = np.clip(fbm(34, 216, 3, 96, xx + (fbm(6, 217) - .5) * .12, yy + (fbm(6, 218) - .5) * .25), 0, 1); br = np.where(fbm(7, 219) > .5, br, br2)
+    col = mix(C(.060, .072, .024), C(.105, .098, .038), ss(.35, .7, big * .6 + mid * .4)); col = mix(col, C(.115, .085, .045), (1 - vert) * .55); alb = col * (.35 + 1.3 * br[..., None]) * (.45 + .55 * l) * (.75 + .5 * mid[..., None])
+    return alb, norm(br * 2.6 + g * .5 + mid * 2, 1.4), np.clip(.80 - .12 * br, .3, 1)
+def sousbois():    # aiguilles, brindilles et feuilles mortes
+    a = np.rot90(photo('forrest_ground_01')).copy(); l = lum1(a); g = np.rot90(grain('forrest_ground_01', 10)).copy(); big = fbm(3, 231); mid = fbm(11, 232)
+    ai = fbm(70, 233, 3, 70, xx + (fbm(26, 234, 3) - .5) * .10, yy + (fbm(26, 235, 3) - .5) * .10); col = mix(C(.082, .052, .030), C(.050, .036, .022), ss(.35, .65, big)); col = mix(col, C(.058, .066, .024), ss(.56, .70, fbm(5, 236)) * .75)
+    alb = col * (.30 + .85 * l) * (.55 + .85 * ai[..., None]) * (.75 + .5 * mid[..., None]); return alb, norm(ai * 1.8 + g * .9 + mid * 2.5, 1.5), np.full((N, N), .88)
+def rocaille():    # paroi : bancs de roche érodés, fissures, lichen et mousse dans les creux
+    wx = xx + (fbm(4, 251) - .5) * .22; wy = yy + (fbm(4, 252) - .5) * .13; rid = lambda n, s, m, o=4: 1 - np.abs(2 * fbm(n, s, o, m, wx, wy) - 1)
+    st = fbm(3, 253, 6, 11, wx, wy); r1 = rid(4, 254, 7); r2 = rid(11, 255, 17); r3 = rid(30, 256, 40, 3); g = grain('aerial_grass_rock', 12); g2 = grain('rocky_terrain_02', 10); big = fbm(3, 257)
+    banc = np.abs(((wy * 9 + st * 2.2) % 1) - .5) * 2; h = st * 1.7 + r1 * .55 + r2 * .30 + r3 * .13 + ss(.0, .35, banc) * .35; fi = np.maximum(ss(.965, .995, r1), ss(.955, .99, r2) * .7) * ss(.35, .6, big)
+    cr = ss(.55, 1.5, h - .55); alb = mix(C(.118, .112, .102), C(.225, .212, .188), cr) * (.55 + .45 * g[..., None]) * (.72 + .28 * g2[..., None]) * (.75 + .5 * fbm(9, 258)[..., None]); li = ss(.60, .72, fbm(14, 259)) * cr; alb = mix(alb, C(.30, .29, .24) * (.7 + .3 * g[..., None]), li * .45)
+    m = ss(.50, .66, fbm(5, 260) * .7 + (1 - cr) * .30); alb = mix(alb, C(.052, .058, .026) * (.45 + .7 * g[..., None]), m * .75); alb = mix(alb, C(.018, .017, .016), fi * .85); return alb * .82, norm(h * 4.2 - fi * 1.6 + g * .3, 1.6), .86 - .10 * cr
+EXTRA = dict(herbe=herbe, sousbois=sousbois, rocaille=rocaille)
 L = [asphalte, trottoir, pierre, brique, beton, ardoise, bois, metal, gravats, terre, rideau, crepi, fenetres, interieur, None, tissu]
 for i, f in enumerate(L):
     if f is None or (SEL and str(i) not in SEL): continue
     t = time.time(); save(i, f.__name__, *f()); print('   ', round(time.time() - t, 1), 's', flush=True)
+for n in EXTRA:
+    if SEL and n in SEL: save(n, n, *EXTRA[n]())

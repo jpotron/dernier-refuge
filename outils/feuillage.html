@@ -1,0 +1,44 @@
+<!doctype html><meta charset="utf-8"><title>Feuillages</title><body style="background:#777"><pre id="j"></pre><script type="module">
+// Dessine les feuillages (sapins, branches, herbes, fougères) et les panneaux de la vallée, puis les enregistre dans assets/ (serveur lancé avec --atelier).
+const N=1024;let a=77;const al=()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;},e_=(x,y)=>x+(y-x)*al();
+const toile=(w=N,h=N)=>{const c=document.createElement('canvas');c.width=w;c.height=h;document.body.append(c);c.style.width='500px';return c;};
+const envoie=async(c,n,q)=>{const b=await new Promise(r=>c.toBlob(r,'image/webp',q));const r=await fetch('/sauver?nom=assets/'+n,{method:'POST',body:b});document.getElementById('j').textContent+=n+' '+(b.size>>10)+' Ko '+(await r.text())+'\n';};
+const C=toile(),g=C.getContext('2d',{willReadFrequently:true});g.lineCap='round';
+const ton=(c,k)=>`rgb(${c.map(v=>Math.round(Math.min(255,v*k))).join(',')})`,trait=(x,y,X,Y,l,c)=>{g.strokeStyle=c;g.lineWidth=l;g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.stroke();};
+const SAP=[62,74,46],SEC=[104,82,56];
+// rameau : tige puis aiguilles de part et d'autre
+function rameau(x,y,ang,L,ep,k,ln){const n=Math.max(4,Math.round(L/2.6)),dx=Math.cos(ang),dy=Math.sin(ang);trait(x,y,x+dx*L,y+dy*L,ep,ton([58,44,32],k));for(let i=0;i<n;i++){const t=i/n,px=x+dx*L*t,py=y+dy*L*t,l=ln*(1-.45*t)*e_(.75,1.15);for(const s of[-1,1]){const b=ang+s*e_(.55,1.0);trait(px,py,px+Math.cos(b)*l,py+Math.sin(b)*l,1.7,ton(al()<.04?SEC:SAP,k*e_(.62,1.30)));}}trait(x+dx*L,y+dy*L,x+dx*(L+ln*.6),y+dy*(L+ln*.6),1.7,ton(SAP,k*1.2));}
+// branche de sapin couchée : départ à gauche, pointe à droite
+function branche(x0,y0,w,h,dens){for(const pas of[.62,.85,1.1]){const cy=y0+h*.5;for(let i=0;i<dens;i++){const t=(i+al()*.8)/dens,px=x0+w*(.02+.90*t),larg=h*.47*Math.sin(Math.min(1,t*2.6+.28)*Math.PI/2)*(1-t*.82);for(const s of[-1,1]){const L=larg*e_(.75,1.05)+7;rameau(px,cy+s*2,s*e_(.72,1.02),L/.85,1.6,pas*e_(.85,1.1),12);if(L>42)for(const q of[.35,.62])rameau(px+Math.cos(s*.85)*L*q,cy+Math.sin(s*.85)*L*q,s*e_(.1,.4),L*.42,1.3,pas*e_(.85,1.15),11);}}trait(x0,cy,x0+w*.96,cy,5*(1.3-pas*.5),ton([60,46,34],pas));rameau(x0+w*.80,cy,0,w*.16,2,pas,12);}}
+// sapin entier vu de côté
+function sapin(x0,y0,w,h){const cx=x0+w/2;trait(cx,y0+h,cx,y0+h*.05,11,'#2a211a');for(const pas of[.42,.66,.92]){const n=46;for(let i=0;i<n;i++){const t=(i+.4)/n,y=y0+h*(.035+.90*t),L=w*.48*Math.pow(t,.80)*e_(.70,1.04)*(pas<.5?1:pas<.8?.93:.80);for(const s of[-1,1]){const d=e_(.18,.42)+t*.10,X=cx+s*L*Math.cos(d),Y=y+L*Math.sin(d);trait(cx,y,X,Y,2,ton([48,38,28],pas));const m=Math.max(3,Math.round(L/8));for(let q=0;q<m;q++){const f=(q+.6)/m;rameau(cx+(X-cx)*f,y+(Y-y)*f,Math.PI/2-s*e_(.15,.95),e_(9,20)*(1.15-f*.55),1.2,pas*e_(.75,1.2)*(.72+.42*f),7);}}}}
+  rameau(cx,y0+h*.05,-Math.PI/2,h*.03,2,1,8);}
+sapin(4,4,376,1012);
+branche(392,6,626,268,30);branche(392,284,626,240,24);
+// touffes d'herbe
+const touffe=(x0,y0,w,h,n,cs)=>{for(let i=0;i<n;i++){const k=.45+.75*i/n,r=e_(-1,1),x=x0+w*(.5+.36*r*Math.abs(r)**.4),H=h*e_(.38,.97)*(1-.55*Math.abs(r)**1.6),b=e_(-.42,.42)*w*.62*(H/h),X=Math.min(x0+w-4,Math.max(x0+4,x+b));g.strokeStyle=ton(cs[Math.floor(al()*cs.length)],k*e_(.8,1.15));for(let q=0;q<5;q++){const f=q/5,f2=(q+1)/5,P=t=>[x+(X-x)*t*t,y0+h-H*Math.sin(t*1.45)/.993];g.lineWidth=Math.max(1.1,4.6*(1-f));g.beginPath();g.moveTo(...P(f));g.lineTo(...P(f2));g.stroke();}}};
+touffe(394,536,312,232,105,[[92,94,54],[112,106,62],[74,82,46]]);touffe(710,536,310,232,90,[[150,128,78],[128,110,64],[104,102,52]]);
+// fougère : frondes en éventail
+const fronde=(x,y,ang,L,k)=>{const n=26;let px=x,py=y,an=ang;for(let i=0;i<n;i++){const t=i/n,l=L/n;an+=(ang<-Math.PI/2?-1:1)*.040;const X=px+Math.cos(an)*l,Y=py+Math.sin(an)*l;trait(px,py,X,Y,2.2,ton([96,84,44],k));const w=L*.21*Math.sin(Math.min(1,t*2.4+.25)*Math.PI/2)*(1-t)+3;for(const s of[-1,1]){const b=an+s*1.12;g.fillStyle=ton(al()<.12?[140,104,52]:[84,98,42],k*e_(.8,1.2));g.beginPath();g.moveTo(X,Y);g.quadraticCurveTo(X+Math.cos(b-.25*s)*w*.6,Y+Math.sin(b-.25*s)*w*.6,X+Math.cos(b)*w,Y+Math.sin(b)*w);g.quadraticCurveTo(X+Math.cos(b+.35*s)*w*.5,Y+Math.sin(b+.35*s)*w*.5,X,Y);g.fill();}px=X;py=Y;}};
+for(const [n,k]of[[8,.55],[8,.8],[6,1.08]])for(let i=0;i<n;i++)fronde(550+e_(-10,10),1016,-Math.PI/2+((i+.5)/n-.5)*2.3+e_(-.1,.1),e_(150,212),k*e_(.85,1.1));
+// buisson de ronces
+for(const k of[.45,.7,1])for(let i=0;i<210;i++){const t=al()*Math.PI*2,r=Math.sqrt(al()),x=864+Math.cos(t)*r*146,y=1018-Math.abs(Math.sin(t))*r*222*(1-.25*Math.abs(Math.cos(t))),s=e_(8,17);if(i%5===0)trait(864+(x-864)*.2,1018,x,y,1.8,ton([70,48,38],k));g.save();g.translate(x,y);g.rotate(al()*6.28);g.fillStyle=ton(al()<.16?[128,84,44]:al()<.3?[98,102,48]:[66,84,42],k*e_(.75,1.25));g.beginPath();g.ellipse(0,0,s,s*.52,0,0,7);g.fill();g.restore();}
+// contours nets et couleur prolongée sous les bords transparents (évite les liserés clairs)
+{const d=g.getImageData(0,0,N,N),p=d.data,Q=new Float32Array(N*N*4);for(let i=0;i<N*N;i++){const w=p[i*4+3]/255;Q[i*4+3]=w;for(let k=0;k<3;k++)Q[i*4+k]=p[i*4+k]*w;}
+  let lv=[Q],n=N;while(n>4){const s=lv[lv.length-1],m=n>>1,o=new Float32Array(m*m*4);for(let y=0;y<m;y++)for(let x=0;x<m;x++)for(let k=0;k<4;k++)o[(y*m+x)*4+k]=(s[(y*2*n+x*2)*4+k]+s[(y*2*n+x*2+1)*4+k]+s[((y*2+1)*n+x*2)*4+k]+s[((y*2+1)*n+x*2+1)*4+k])/4;lv.push(o);n=m;}
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=(y*N+x)*4;if(p[i+3]>200)continue;let l=0,s,q;do{l++;s=lv[l];q=((y>>l)*(N>>l)+(x>>l))*4;}while(s[q+3]<.04&&l<lv.length-1);if(s[q+3]>0){const w=p[i+3]/255;for(let k=0;k<3;k++)p[i+k]=p[i+k]*w+s[q+k]/s[q+3]*(1-w);}}
+  // l'alpha doit rester au moins à 1, sinon le navigateur efface la couleur des pixels transparents
+  for(let i=3;i<p.length;i+=4)p[i]=Math.max(3,p[i]);g.putImageData(d,0,0);}
+await envoie(C,'feuillage.webp',.90);
+// ───── panneaux : ceux de la ville, avec les noms de la vallée ─────
+const im=await createImageBitmap(await(await fetch('/assets/enseignes.webp')).blob()),E=toile(),e=E.getContext('2d',{willReadFrequently:true});e.drawImage(im,0,0);
+const h2=(x,y,s)=>{let n=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(s,974711)|0;n=Math.imul(n^n>>>13,1274126177);return((n^n>>>16)>>>0)/4294967296;},br=(x,y,s=0)=>{const i=Math.floor(x),j=Math.floor(y);let a=x-i,b=y-j;a=a*a*(3-2*a);b=b*b*(3-2*b);return(h2(i,j,s)*(1-a)+h2(i+1,j,s)*a)*(1-b)+(h2(i,j+1,s)*(1-a)+h2(i+1,j+1,s)*a)*b;},fbm=(x,y,s,o=5)=>{let r=0,a=.5,t=0;for(let k=0;k<o;k++){r+=a*br(x*2**k,y*2**k,s+k*7);t+=a;a*=.5;}return r/t;},ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x);};
+const T=(t,x,y,p,w,c,al_='center',f='Arial')=>{e.fillStyle=c;e.font='bold '+p+'px '+f;e.textAlign=al_;e.textBaseline='middle';e.fillText(t,x,y,w);},Z=[];const pan=(x,y,w,h,f,c,b=4)=>{Z.push([x,y,w,h]);e.fillStyle=f;e.fillRect(x,y,w,h);e.strokeStyle=c;e.lineWidth=b;e.strokeRect(x+6,y+6,w-12,h-12);};
+pan(0,384,512,144,'#17479c','#eef1f2',5);T('VALBRUME',28,430,56,360,'#f2f4f4','left');T('COL DU LOUP',28,492,36,300,'#f2f4f4','left');e.fillStyle='#f2f4f4';e.fillRect(400,404,88,44);T('12',444,427,34,80,'#17479c');T('➚',444,488,58,80,'#f2f4f4');
+pan(0,528,256,48,'#a81f1a','#f4ead8',3);T('STATION DU COL',128,553,27,232,'#f8f1e0');pan(256,528,256,48,'#f0ece0','#a81f1a',3);T('BOUTIQUE · CAFÉ',384,553,25,232,'#a81f1a');
+pan(0,576,256,64,'#efece2','#b5201c',7);T('VALBRUME',128,610,40,216,'#1a1a1a');pan(256,576,256,64,'#1d5a35','#eef0ea',3);T('TUNNEL 200 m',384,609,31,226,'#f2f2ea');
+pan(512,96,512,96,'#1d3327','#d9b765',3);T('CAFÉ DE LA PLACE',768,147,46,450,'#d9b765','center','Georgia');pan(512,192,512,96,'#2b2622','#cfa85a',3);T('AUBERGE DU LOUP',768,243,46,450,'#cfa85a','center','Georgia');pan(0,288,512,96,'#3f2f22','#e9dcc0',3);T('MAIRIE · POSTE',256,339,48,450,'#e9dcc0','center','Georgia');
+pan(512,784,512,112,'#1a1c20','#c02a20',5);T('SP 95',536,816,30,120,'#e8e8e0','left');T('GAZOLE',536,866,30,130,'#e8e8e0','left');T('9.999',1000,816,38,200,'#ff5a2a','right','Courier New');T('9.999',1000,866,38,200,'#ff5a2a','right','Courier New');
+for(const [x0,y0,w,h]of Z){const d=e.getImageData(x0,y0,w,h),p=d.data;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const X=x+x0,Y=y+y0,i=(y*w+x)*4,q=fbm(X*.012,Y*.012,3),r=fbm(X*.05,Y*.05,21),c=fbm(X*.09,Y*.02,9,4),k=.52+.55*q,ro=ss(.63,.69,r)*.9,co=ss(.5,.8,c)*.55;for(let m=0;m<3;m++){let v=p[i+m]*k;v=v*(1-co)+[46,38,30][m]*co;v=v*(1-ro)+[78,44,28][m]*ro;p[i+m]=v;}}e.putImageData(d,x0,y0);}
+await envoie(E,'enseignes-vallee.webp',.88);document.title='fini';
+</script>

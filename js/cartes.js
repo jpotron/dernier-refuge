@@ -1,7 +1,7 @@
 // Les cartes du jeu : tout ce qui change d'un lieu à l'autre (fichiers, parcours, portail, zombies, ambiance, textes).
 const PI=Math.PI;
 export const CARTES={
-  ville:{nom:'La ville',lieu:'Coucher de soleil, rues et immeubles',f:{json:'ville.json',bin:'ville.bin',monde:'monde.bin',lum:'lumiere',sol:'soleil',ciel:'ciel'},
+  ville:{nom:'La ville',lieu:'Coucher de soleil, rues et immeubles',f:{json:'ville.json',obj:'ville-objets.json',bin:'ville.bin',monde:'monde.bin',lum:'lumiere',sol:'soleil',ciel:'ciel'},
     accroche:'La ville est tombée. À 400 mètres d’ici, un refuge tient encore : à vous de traverser les rues, avec des munitions sans fin et des morts à chaque coin.',charge:'Mise en place de la ville…',
     // p : portail (x, z du milieu) ; seuil : au nord de ce z, on est dans la dernière rue ; but : case du refuge d'où l'on mesure le chemin
     depart:[0,3,0],p:[38,-188.1],seuil:-150,but:[28,-188],fin:[39,-188],
@@ -13,7 +13,7 @@ export const CARTES={
     menu:{cam:[2.2,1.55,-93.2],cap:PI/2-.16,z:[[17,-93.6,-1.5],[21.5,-96.8,-1.2],[26,-92.6,-1.9],[33,-95.5,-1.4],[40,-93,-1.6]]},
     panaches:[[60,-150,1],[-60,-60,1.2],[170,-60,1],[-40,-215,1.3],[90,-30,.9]],
     lum:{brA:[.165,.125,.088],brS:[1.05,.60,.27],dens:.0125,nuA:[.60,.52,.44],nuB:[2.1,1.30,.66],nuS:[.20,.18,.165],nuF:.22,toits:[.86,.70],rayons:.34,rayC:[1,.80,.55],hauts:[1.05,1,.92],mouil:0,propre:0,sol:[.10,.085,.07],fum:1},expo:[.42,.92,2.35],torche:[.25,2.3]},
-  port:{nom:'Le port',lieu:'Nuit et pluie, conteneurs et hangar',f:{json:'port.json',bin:'port.bin',monde:'port-monde.bin',lum:'port-lumiere',sol:'port-soleil',ciel:'port-ciel'},
+  port:{nom:'Le port',lieu:'Nuit et pluie, conteneurs et hangar',f:{json:'port.json',obj:'port-objets.json',bin:'port.bin',monde:'port-monde.bin',lum:'port-lumiere',sol:'port-soleil',ciel:'port-ciel'},
     accroche:'Le dernier ferry attend au bout du quai. Entre lui et vous : un parc à conteneurs, un hangar plongé dans le noir, la pluie, et tous ceux qui n’ont pas pu embarquer.',charge:'Mise en place du port…',
     depart:[-9,0,PI/2],p:[2,-93],seuil:-76,but:[-8,-93],fin:[3,-93],
     etapes:[[-9,0,PI/2,'Route des docks'],[54,0,PI/2,'Parc à conteneurs'],[75,-33,0,'Hangar 7'],[99,-84,-PI/2,'Quai de déchargement'],[31,-94.5,-PI/2,'L’embarcadère']],
@@ -22,5 +22,17 @@ export const CARTES={
     zombies:[[9,1.5,1],[17,-1,0],[27,2.4,0,1],[35,-.5,1],[44,1.5,0],[59.5,-4.4,1],[67.5,-10,0],[69,-18,1],[63,-27,0,1],[78,-27.6,1],[80,2.2,0],[92,-15.2,1],[77.6,-45,0,1],[79,-55,1],[73.6,-63,0],[87,-62,1],[95,-66,0,1],[97.5,-73,1],[92,-90,1],[82,-87.6,0],[71,-94,1],[58,-88,0,1],[52,-94.6,1],[40,-89,0],[34.5,-99,1]],
     menu:{cam:[33.6,1.6,2.6],cap:PI/2-.24,z:[[40.5,1.2,-1.6],[44,-1.2,-1.3],[47.5,2.4,-1.9],[52,-.6,-1.5],[57,1,-1.4]]},
     panaches:[[-70,70,1.3],[60,90,1.2],[150,50,1]],
-    lum:{brA:[.036,.046,.062],brS:[.075,.105,.15],dens:.0155,nuA:[.050,.062,.085],nuB:[.17,.225,.32],nuS:[.030,.036,.050],nuF:.10,toits:[.72,.55],rayons:.07,rayC:[.62,.80,1],hauts:[1.0,1.0,.985],mouil:1,propre:1,sol:[.030,.034,.040],fum:.22},expo:[.54,1.05,3.3],torche:[1.1,3.9],pluie:1}};
+    lum:{brA:[.036,.046,.062],brS:[.075,.105,.15],dens:.0155,nuA:[.050,.062,.085],nuB:[.17,.225,.32],nuS:[.030,.036,.050],nuF:.10,toits:[.72,.55],rayons:.07,rayC:[.62,.80,1],hauts:[1.0,1.0,.985],mouil:1,propre:1,sol:[.030,.034,.040],fum:.22},expo:[.54,1.05,3.3],torche:[1.1,3.9],pluie:1},
+  vallee:{nom:'La vallée',lieu:'Petit matin, brume et sapins',f:{json:'vallee.json',obj:'vallee-objets.json',bin:'vallee.bin',monde:'vallee-monde.bin',lum:'vallee-lumiere',sol:'vallee-soleil',ciel:'vallee-ciel'},
+    // matières propres à ce lieu, à la place de celles qu'il n'utilise pas (voir outils/geo.js) ; portee : au-delà, la brume cache tout
+    couches:{3:'herbe',8:'rocaille',9:'sousbois',13:'feuillage',14:'enseignes-vallee'},portee:135,
+    accroche:'L’autoroute est bloquée et la brume cache les morts. Quittez la route, traversez la forêt et le village : au bout, l’armée tient encore le tunnel.',charge:'Mise en place de la vallée…',
+    depart:[-6,3.5,PI/2],p:[2,-138],seuil:-120,but:[-8,-138],fin:[3,-138],
+    etapes:[[-6,3.5,PI/2,'Autoroute du Col'],[84,-21,0,'Station-service'],[90,-61,0,'Route forestière'],[69,-138,-PI/2,'Village de Valbrume'],[29,-139,-PI/2,'Le tunnel']],
+    debut:['Rejoignez le tunnel','Tirez sur les voitures et les tonneaux en feu : ils explosent.'],derniere:'Le tunnel est au bout. Courez !',but_nom:'tunnel',portail:['Les soldats ouvrent la porte…','Tenez bon jusqu’à l’ouverture !'],ouvert:['La porte est ouverte','Entrez dans le tunnel !'],gagne:'La porte blindée se referme et la brume reste dehors. Vous avez survécu.',
+    alarme:{etape:1,dans:12,avant:6,p:[115,3,-39.5],titre:'L’alarme de la station se déclenche !'},
+    zombies:[[7,-1.6,1],[14.5,4.6,1],[22,1.8,0,1],[30.5,7,1],[40,-2.2,0],[50,6.6,1],[62.5,-1.4,1],[66,8,0,1],[78.5,-5.4,1],[85,-13,0],[88,-27,1],[95,-37,0,1],[106.4,-37.4,1],[110.5,-46,1],[91,-52,0],[91.4,-66,1],[93.2,-85,0,1],[80.2,-106,1],[84.6,-124,0],[74,-138.6,1],[57,-138.8,1],[49,-136,0,1],[39.4,-146,1],[33,-139.4,0],[22,-136.6,1],[14.6,-141.2,0,1]],
+    menu:{cam:[16.5,1.6,.9],cap:PI/2-.10,z:[[24,1.9,-1.6],[27.4,-3.2,-1.3],[31.6,1,-1.8],[37,-1.6,-1.5],[42.5,2.6,-1.4]]},
+    panaches:[[104,2,1.4],[69,-3,.7],[25,6,.6]],
+    lum:{brA:[.36,.39,.42],brS:[.46,.33,.19],dens:.0150,nuA:[.62,.66,.70],nuB:[1.7,1.35,.95],nuS:[.34,.37,.41],nuF:.30,toits:[1,1],rayons:.20,rayC:[1,.88,.68],hauts:[1.02,1,.97],mouil:.18,propre:.92,sol:[.10,.10,.08],fum:.8},expo:[.62,.98,2.2],torche:[.25,2.3]}};
 export const NOMS=Object.keys(CARTES);

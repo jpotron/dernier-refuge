@@ -1,7 +1,7 @@
 {
   "name": "Dernier Refuge",
   "short_name": "Refuge",
-  "description": "Traversez une ville en ruine envahie de zombies et rejoignez le refuge.",
+  "description": "Traversez la ville, le port ou la vallée envahis de zombies et rejoignez le refuge.",
   "lang": "fr",
   "start_url": "./",
   "scope": "./",
