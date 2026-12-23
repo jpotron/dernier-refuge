@@ -31,6 +31,14 @@ export class Effets{
     for(let i=0;i<30*n;i++){const a=hasard(6.283),v=hasard(5,17),h=hasard(.1,1.1);this.add({g:2,p:[p[0],p[1]+.1,p[2]],v:[Math.sin(a)*v,h*v,Math.cos(a)*v],t:0,d:hasard(.2,.65)});}
     for(let i=0;i<14*n;i++){const a=hasard(6.283),v=hasard(2,8);this.add({g:8,p:[p[0],p[1]+.1,p[2]],v:[Math.sin(a)*v,hasard(3,9),Math.cos(a)*v],t:0,d:hasard(1.4,2.6),s:hasard(.012,.032),c:cl(.30)});}
     const h=this.W.rayon([p[0],p[1]+.3,p[2]],[0,-1,0],3),s=h&&h.n[1]>.6?h.p:[p[0],this.W.sol(p[0],p[2]),p[2]];this.ajTache(s,[0,1,0],1.7*K,OMB,.05,.045,.04,.6);this.ajTache([s[0],s[1]+.004,s[2]],[0,1,0],.95*K,MUR,.07,.06,.055,.85);}
+  // un gonflé éclate : brouillard de sang, gaz jaunâtre, lambeaux, éclaboussures autour
+  eclate(p){const L=this.lum(p),n=this.j.niveau==='basse'?.65:1,q=()=>hasard(-1,1),r=[1.5*L[0]+.10,1.4*L[1]*.55+.02,1.4*L[2]*.5+.02],ga=[L[0]*.62,L[1]*.60,L[2]*.22],y=this.W.sol(p[0],p[2]);
+    for(let i=0;i<16*n;i++){const a=hasard(6.283),v=hasard(1.5,5.5);this.add({g:0,p:[p[0]+q()*.15,p[1]+q()*.2,p[2]+q()*.15],v:[Math.sin(a)*v,hasard(-.4,3.2),Math.cos(a)*v],t:0,d:hasard(.35,.75),s:hasard(.14,.28),k:hasard(1.2,2.4),r:hasard(6.28),c:r});}
+    for(let i=0;i<11*n;i++){const a=hasard(6.283),v=hasard(1.5,4.5);this.add({g:7,p:[p[0]+q()*.2,p[1]+q()*.25,p[2]+q()*.2],v:[Math.sin(a)*v,hasard(.2,2),Math.cos(a)*v],t:0,d:hasard(.8,1.7),a:.3,b:hasard(.8,1.4),f:0,r:hasard(6.28),w:q()*.8,c:ga,al:.30,mo:2.6});}
+    for(let i=0;i<30*n;i++){const a=hasard(6.283),v=hasard(1.5,6);this.add({g:5,p:[...p],v:[Math.sin(a)*v,hasard(.5,5),Math.cos(a)*v],t:0,d:1.6,c:r});}
+    for(let i=0;i<18*n;i++){const a=hasard(6.283),v=hasard(1.5,6);this.add({g:8,p:[...p],v:[Math.sin(a)*v,hasard(1.5,6),Math.cos(a)*v],t:0,d:hasard(2.5,5),s:hasard(.02,.055),c:[L[0]*.34,L[1]*.055,L[2]*.045]});}
+    for(let i=0;i<7;i++){const a=i*.9+hasard(.6),h=this.W.rayon(p,v3.nor([Math.sin(a),hasard(-.35,.12),Math.cos(a)]),4.2);if(h)this.ajTache(h.p,h.n,hasard(.5,1.1),Math.abs(h.n[1])>.7?SANG[i&1]:MUR,.30,.035,.03,.9,Math.abs(h.n[1])>.7?hasard(6.28):Math.PI);}
+    this.ajTache([p[0],y+.012,p[2]],[0,1,0],1.5,SANG[1],.27,.05,.03,.92);this.flaque([p[0],y+.02,p[2]]);}
   fumee(p,v,s=.05){this.add({g:1,p:[...p],v,t:0,d:hasard(.5,.9),s,k:.55,r:hasard(6.28),c:this.lum(p).map(x=>x*.8),al:.28});}
   trait(a,b){this.add({g:6,p:[...a],b,t:0,d:.055});}
   pas(dt){this.t+=dt;const M=this.M,cam=this.j.cam,W=this.W;

@@ -5,7 +5,9 @@ import numpy as np
 OUT, PID = sys.argv[sys.argv.index('--') + 1:][:2]; T0 = time.time()
 D = np.load(os.path.join(OUT, PID + '_cuisson.npz')); alb, ids, alp, nor, pos, ao = (D[k].astype(np.float32) for k in ('alb', 'ids', 'alp', 'nor', 'pos', 'ao'))
 RES = alb.shape[0]; eL, eR = D['oeils'].astype(np.float32); ev, BO, MZ = D['ev'], D['bouche'].astype(np.float32), float(D['menton']); seed = int(D['seed']); PLAIE = str(D['plaie']); NOIR = str(D['race']) == 'african'; FEMME = bool(D['femme'])
+COL, HUR, GON = PID == 'z9', PID == 'z10', PID == 'z11'; SPE = COL or HUR or GON   # colosse, hurleur, gonflé
 rng = np.random.default_rng(seed * 77 + 1); sd = seed * 7; hc = (eL + eR) / 2; X, Y, ZZ = pos[..., 0], pos[..., 1], pos[..., 2]
+HS = float(ZZ.max()) / 1.78 if SPE else 1.
 TAB = np.random.default_rng(5).random((64, 64, 64), dtype=np.float32).ravel(); PLEIN = (ids.max(2) > .5).ravel()
 def noise(p, f, s=0, st=(1, 1, 1)):   # par paquets qui tiennent dans le cache, pixels utiles seulement
     q = p.reshape(-1, 3)[PLEIN] * (np.float32(f) * np.array(st, np.float32)); n = len(q); res = np.empty(n, np.float32); dec = np.float32(s * 3.7 + 100)
@@ -38,10 +40,25 @@ dB = dist(BO, (1, .7, 1)); dO = np.minimum(dist(eL, (1, .8, 1.1)), dist(eR, (1, 
 m_ = isS.astype(np.float32); det = np.clip(lum / (flou(lum * m_, 26) / np.maximum(flou(m_, 26), .02) + 1e-4), .25, 1.7) ** 1.35
 a_, b2, c_ = ss(.36, .62, fbm(w2, 13, sd + 2)), ss(.44, .66, fbm(w2, 17, sd + 8)), ss(.52, .70, fbm(pos, 24, sd + 70))
 if NOIR: sk = mixc(mixc(np.broadcast_to(C(.066, .049, .037), alb.shape), C(.100, .083, .066), a_), C(.040, .034, .038), b2 * .8)
+elif COL: sk = mixc(mixc(np.broadcast_to(C(.150, .092, .064), alb.shape), C(.100, .072, .055), a_), C(.085, .038, .032), b2 * .85)
+elif HUR: sk = mixc(mixc(np.broadcast_to(C(.330, .320, .285), alb.shape), C(.235, .240, .230), a_), C(.185, .165, .185), b2 * .75)
+elif GON: sk = mixc(mixc(np.broadcast_to(C(.225, .200, .092), alb.shape), C(.145, .155, .080), a_), C(.125, .070, .080), b2 * .9)
 else: sk = mixc(mixc(np.broadcast_to(C(.215, .172, .112), alb.shape), C(.150, .146, .110), a_), C(.128, .088, .084), b2 * .75)
 sk = mixc(sk, sk * C(.50, .42, .30), c_ * .7); sk = sk * (det * (.74 + .52 * n3))[..., None]
 veine = np.maximum(ss(.955, .998, crete(w, 30, sd + 21, 2)), ss(.965, .999, crete(w, 62, sd + 31, 2)) * .8) * ss(.42, .60, fbm(pos, 16, sd + 33, 2)); sk = mixc(sk, sk * C(.42, .44, .60), veine * .75); H += veine * .0004
-livide = np.where(ZZ < MZ, ss(1.05, .72, ZZ) * .8, 0); sk = mixc(sk, sk * C(.55, .36, .42), livide * ss(.3, .6, n2))   # le sang descend dans les mains
+tronc = np.where(isS & (ZZ < MZ - .06), 1., 0.)
+if SPE:   # veines gonflées et sombres, bien visibles de loin
+    vg = np.maximum(ss(.93, .99, crete(w, 13, sd + 121, 2)), ss(.945, .995, crete(w, 27, sd + 131, 2)) * .8) * (ss(.35, .55, fbm(pos, 7, sd + 133, 2)) if not GON else 1.)
+    sk = mixc(sk, C(.055, .018, .018) if COL else C(.10, .095, .15) if HUR else C(.060, .022, .050), vg * (.55 if COL else .60 if HUR else .72) * np.where(face, .7, 1.)); H += vg * (.0022 if COL else .0006 if HUR else .0012)
+if COL:   # muscles à vif : fibres rouges là où la peau a cédé
+    mf = ss(.570, .600, fbm(w2, 5.5, sd + 141, 4) + .05 * tronc) * np.where(face, 0., 1.); fi = fbm(w * C(1, 1, .16), 170, sd + 143, 4); sk = mixc(sk, sk * C(.40, .22, .20), ss(.525, .575, fbm(w2, 5.5, sd + 141, 4) + .05 * tronc) * np.where(face, 0., 1.) * .8)
+    sk = mixc(sk, mixc(np.broadcast_to(C(.030, .0060, .0050), alb.shape), C(.135, .030, .021), ss(.34, .68, fi)), mf * .92); H += mf * ((fi - .5) * .0036 - .0014)
+if GON:   # ventre tendu, taches violacées et pustules prêtes à crever
+    vt = np.exp(-(dist((0, float(Y[isS].min()), .98 * HS), (1, .6, .9)) / .20) ** 2) * tronc; sk = mixc(sk, C(.150, .058, .070), vt * ss(.40, .62, fbm(w2, 9, sd + 151, 3)) * .85); sk = sk * (1 + .35 * vt)[..., None]
+    for f_, r_p in ((17, .30), (29, .26)):
+        q_ = pos * f_; ce = np.floor(q_); pp = np.stack([TAB[((ce[..., 0].astype(np.int64) * 131 + ce[..., 1].astype(np.int64) * 717 + ce[..., 2].astype(np.int64) * 59 + s_ * 977 + seed) * 7919) % TAB.size] for s_ in range(4)], 2)
+        d_ = np.linalg.norm(q_ - ce - (.3 + .4 * pp[..., :3]), axis=2) / r_p; bo_ = (pp[..., 3] > .62) * np.where(isS, 1., 0.); sk = mixc(sk, C(.16, .022, .020), ss(1.5, .85, d_) * bo_ * .85); sk = mixc(sk, C(.50, .42, .13), ss(.70, .40, d_) * bo_ * .95); H += bo_ * .0045 * ss(1.05, .25, d_)
+livide = np.where(ZZ < MZ, ss(1.05 * HS, .72 * HS, ZZ) * (.3 if HUR else .8), 0); sk = mixc(sk, sk * C(.55, .36, .42), livide * ss(.3, .6, n2))   # le sang descend dans les mains
 # rides et peau parcheminée
 H += (n5 - .5) * .00016 + (n4 - .5) * .00050 + (crete(w, 70, sd + 61, 3) - .6) * .0016 * (.45 + .55 * ss(.4, .6, n1))
 fr_ = np.where(face, ss(.022, .032, ZZ - hc[2]) * ss(.078, .058, ZZ - hc[2]) * ss(.060, .040, ax_), 0); H += fr_ * .0011 * (crete(pos * C(.25, .25, 1), 105, sd + 3, 2) - .5) * 2
@@ -86,10 +103,12 @@ run = fbm(pos, 95, sd + 60, 4, (1, 1, .07)); below = np.clip((BO[2] - ZZ) / .42,
 vieux = 1 - ss(.026, .036, dB + (n2 - .5) * .038 + (n3 - .5) * .016); coul = front * (ZZ < BO[2] + .004) * (below < 1) * ss(.030 + .075 * below, .018 + .05 * below, lar)
 vieux = np.maximum(vieux, coul * ss(.47 + .12 * below, .52 + .12 * below, run)); frais = np.maximum((1 - ss(.012, .022, dB + (n2 - .5) * .030)) * .9, coul * ss(.585 + .08 * below, .61 + .08 * below, run))
 gouttes = np.maximum(ss(.775, .79, noise(pos, 190, sd + 90)), ss(.80, .81, noise(pos, 105, sd + 95))) * front * ss(.45, .05, dist(BO, (1, 1, .8))) * ss(.42, .55, n2); vieux = np.maximum(vieux, gouttes)
-main = np.where(isS & (ZZ < 1.05), ss(1.02, .80, ZZ), 0) * ss(.44, .60, fbm(pos, 34, sd + 71)) * (ZZ > .55); vieux = np.maximum(vieux, main * .95); frais = np.maximum(frais, main * ss(.60, .72, n2) * .8)
+main = np.where(isS & (ZZ < 1.05 * HS), ss(1.02 * HS, .80 * HS, ZZ), 0) * ss(.44, .60, fbm(pos, 34, sd + 71)) * (ZZ > .55 * HS) * (np.abs(X) > .20 if SPE else 1.); vieux = np.maximum(vieux, main * .95); frais = np.maximum(frais, main * ss(.60, .72, n2) * .8)
 vieux = np.maximum(vieux, fw * 0)
 # --- vêtements : passés, crasseux, déchirés ; la peau se voit par les trous ---
-orange = np.where(isC & (alb[..., 0] > 1.18 * alb[..., 2]) & (alb[..., 0] > .10), 1., 0.) if PID == 'z2' else np.zeros((RES, RES)); base = mixc(alb, np.repeat(lum[..., None], 3, 2) * .42, orange)
+orange = np.where(isC & (alb[..., 0] > 1.18 * alb[..., 2]) & (alb[..., 0] > .10), 1., 0.) if PID == 'z2' or SPE else np.zeros((RES, RES)); base = mixc(alb, np.repeat(lum[..., None], 3, 2) * .42, orange)
+if HUR or GON: base = np.clip(lum / (np.median(lum[isC]) + 1e-4), .35, 1.6)[..., None] * (np.where((ZZ > .98 * HS)[..., None], C(.105, .115, .140), C(.038, .040, .050)) if HUR else np.where((ZZ > 1.02 * HS)[..., None], C(.24, .20, .13), C(.075, .085, .105)))
+if COL: base = lum[..., None] * C(.40, .37, .33)
 low = 1 - ss(.0, .62, ZZ); crasse = np.clip(ss(.40, .72, n1) * .62 + low * ss(.22, .58, n2) * .95 + ss(.55, .75, fbm(pos, 5, sd + 23, 3)) * .4, 0, 1); lb = base.mean(2, keepdims=True)
 cl = (lb * .45 + base * .55) * .70; cl = mixc(cl, C(.052, .039, .026) * (.35 + 1.3 * n3[..., None]), crasse * .80); cl = mixc(cl, cl * C(.55, .50, .44), ss(.54, .60, fbm(pos, 11, sd + 66, 4)) * .55); cl = mixc(cl, cl * .5 + C(.050, .046, .040), ss(.62, .74, fbm(pos, 7, sd + 14, 4)) * .35)
 cl *= (.78 + .44 * n4)[..., None]; H += np.where(isC, (n4 - .5) * .0005 + (crete(w, 24, sd + 19, 2) - .6) * .0030, 0)
@@ -102,7 +121,7 @@ plas = ss(.05, .24, BO[2] - ZZ) * ss(.62, .34, BO[2] - ZZ) * front * ss(.15, .05
 # --- assemblage ---
 out = np.where(isS[..., None], sk, alb); out = np.where(isC[..., None], cl, out); rough = np.where(isS, rs, rough)
 out = np.where(isSh[..., None], mixc(np.repeat(lum[..., None], 3, 2) * .30, C(.044, .034, .023) * (.5 + n3[..., None]), ss(.28, .62, n1)), out); rough = np.where(isSh, .72, rough)
-str_ = fbm(pos * C(1, 1, .045), 620, sd + 4, 2); lh = np.clip(lum / (np.median(lum[isH]) + 1e-4), .2, 2.2) if isH.any() else lum; th = {'z6': C(.115, .100, .080), 'z7': C(.060, .042, .028), 'z2': C(.036, .025, .018)}.get(PID, C(.022, .018, .015))
+str_ = fbm(pos * C(1, 1, .045), 620, sd + 4, 2); lh = np.clip(lum / (np.median(lum[isH]) + 1e-4), .2, 2.2) if isH.any() else lum; th = {'z6': C(.115, .100, .080), 'z7': C(.060, .042, .028), 'z2': C(.036, .025, .018), 'z10': C(.285, .275, .245)}.get(PID, C(.022, .018, .015))
 ha = th * (lh * (.25 + 1.5 * str_))[..., None]; ha = mixc(ha, C(.060, .046, .032) * (.4 + 1.2 * n3[..., None]), ss(.5, .72, n2) * .45); out = np.where(isH[..., None], ha, out); rough = np.where(isH, .62, rough); H += np.where(isH, (str_ - .5) * .0022, 0)
 souille = np.where(isS | isC | isH, 1., 0.); v = np.clip(vieux, 0, 1) * souille * (1 - .75 * fw); out = mixc(out, C(.040, .0105, .0060) * (.40 + 1.25 * n3[..., None]), v * .90); rough = rough * (1 - v) + (.70 + .2 * n4) * v; H += v * .0003 * n4
 fr = np.clip(frais, 0, 1) * np.where(isS | isC, 1., 0.); out = mixc(out, C(.052, .0032, .0022) * (.55 + .9 * n3[..., None]), fr * .93); rough = rough * (1 - fr) + (.26 + .22 * n2) * fr; H += fr * .0004

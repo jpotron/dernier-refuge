@@ -20,6 +20,13 @@ Z = {
  'z6': dict(gender=0, age=.74, muscle=.32, weight=.30, height=.46, race='caucasian', skin='old_caucasian_female', hair='ponytail01', cloth='female_elegantsuit01', shoes='shoes04', seed=6, asym=('asym-jaw-1-r', 'asym-cheek-2-l'), mech=(.06, .16), plaie='joue'),
  'z7': dict(gender=1, age=.64, muscle=.50, weight=.80, height=.58, race='caucasian', skin='middleage_caucasian_male', hair='short03', cloth='male_casualsuit05', shoes='shoes06', seed=7, asym=('asym-nose-2-r', 'asym-brown-2-l'), mech=(.02, .055), plaie='cou'),
  'z8': dict(gender=1, age=.88, muscle=.28, weight=.10, height=.62, race='caucasian', skin='old_caucasian_male', hair=None, cloth='male_casualsuit01', shoes='shoes03', seed=8, asym=('asym-mouth-2-r', 'asym-temple-1-l'), mech=None, plaie='bouche'),
+ # zombies spéciaux : fin = force des creux du visage et du corps ; plus : formes ajoutées ; nu : torse nu ; coupe : chemise arrachée sous cette part de la taille
+ 'z9': dict(gender=1, age=.62, muscle=1., weight=.78, height=.93, race='caucasian', skin='middleage_caucasian_male', hair=None, cloth='male_casualsuit04', shoes='shoes06', seed=9, asym=('asym-jaw-2-r', 'asym-brown-2-l'), mech=None, plaie='crane', fin=0, nu=True,
+    plus=[('torso-muscle-pectoral-incr', 1.), ('torso-muscle-dorsi-incr', 1.), ('torso-vshape-incr', .8), ('torso-scale-horiz-incr', .8), ('torso-scale-depth-incr', .7), ('measure-neck-circ-incr', 1.), ('neck-scale-horiz-incr', .8), ('head-scale-horiz-decr', .4), ('head-scale-vert-decr', .5)] + [(f'{s}-{n}', v) for s in 'lr' for n, v in (('upperarm-muscle-incr', 1.), ('upperarm-shoulder-muscle-incr', 1.), ('upperarm-scale-horiz-incr', .8), ('upperarm-scale-depth-incr', .8), ('lowerarm-muscle-incr', 1.), ('lowerarm-scale-horiz-incr', .9), ('lowerarm-scale-depth-incr', .9), ('hand-scale-incr', 1.), ('upperleg-muscle-incr', .8), ('lowerleg-muscle-incr', .8))]),
+ 'z10': dict(gender=0, age=.70, muscle=.22, weight=.0, height=.66, race='caucasian', skin='old_caucasian_female', hair='long01', cloth='female_casualsuit02', shoes=None, seed=10, asym=('asym-jaw-1-l', 'asym-eye-1-r'), mech=(.16, .34), plaie='bouche', fin=1.,
+    plus=[('mouth-scale-vert-incr', 1.), ('mouth-scale-horiz-incr', .5), ('measure-neck-height-incr', .8), ('head-scale-vert-incr', .5), ('torso-scale-horiz-decr', .4), ('stomach-tone-decr', .3), ('breast-volume-vert-down', .0)] + [(f'{s}-{n}', v) for s in 'lr' for n, v in (('lowerarm-scale-vert-incr', .7), ('upperarm-scale-vert-incr', .3), ('upperarm-muscle-decr', .8), ('lowerarm-muscle-decr', .8), ('upperleg-muscle-decr', .8), ('lowerleg-muscle-decr', .8))]),
+ 'z11': dict(gender=1, age=.66, muscle=.30, weight=1., height=.50, race='caucasian', skin='old_caucasian_male', hair='short04', cloth='male_casualsuit04', shoes='shoes05', seed=11, asym=('asym-cheek-2-l', 'asym-jaw-1-r'), mech=(.015, .04), plaie='joue', fin=0, coupe=.86, ventre=.115,
+    plus=[('stomach-pregnant-incr', 1.), ('stomach-tone-decr', 1.), ('measure-waist-circ-incr', 1.), ('measure-underbust-circ-incr', .8), ('head-fat-incr', 1.), ('neck-double-incr', 1.), ('measure-neck-circ-incr', .8), ('hip-scale-horiz-incr', .5), ('torso-scale-depth-incr', .6)] + [(f'{s}-{n}', v) for s in 'lr' for n, v in (('upperarm-fat-incr', .8), ('lowerarm-fat-incr', .7), ('cheek-volume-incr', .8), ('upperleg-fat-incr', .6))]),
 }
 P = Z[PID]; rng = np.random.default_rng(P['seed'] * 77)
 
@@ -29,7 +36,7 @@ info['phenotype'].update({k: P[k] for k in ('gender', 'age', 'muscle', 'weight',
 info['phenotype']['race'] = {k: 1.0 if k == P['race'] else 0.0 for k in ('caucasian', 'asian', 'african')}
 def T(n, v): return dict(target=n, value=v)
 # visage : joues creusées, yeux enfoncés, lèvres rétractées, un peu de travers
-GROS = P['weight'] > .5; k_ = .45 if GROS else 1.0
+GROS = P['weight'] > .5; k_ = P.get('fin', .45 if GROS else 1.0)
 tg = [T('mouth-open', .42), T('mouth-upward-retraction', .55), T('mouth-depression-retraction', .55), T('nose-compression', .45), T('mouth-upperlip-height-decr', .8), T('mouth-lowerlip-height-decr', .8), T('mouth-upperlip-volume-decr', .8), T('mouth-lowerlip-volume-decr', .8),
       T('head-fat-decr', .9 * k_), T('head-age-incr', .9), T('nose-volume-decr', .5), T('chin-bones-incr', .4), T('neck-scale-horiz-decr', .45 * k_), T('measure-neck-circ-decr', .55 * k_), T('forehead-temple-decr', .8), T('torso-scale-depth-decr', .30 * k_)]
 for s in ('left', 'right'): tg += [T(f'eyebrows-{s}-down', .85), T(f'nose-{s}-elevation', .5)]
@@ -37,12 +44,13 @@ tg += [T('eye-left-slit', .25), T('eye-right-slit', .05)]
 for s in 'lr': tg += [T(f'{s}-cheek-volume-decr', 1.0 * k_), T(f'{s}-cheek-inner-decr', 1.0 * k_), T(f'{s}-cheek-bones-incr', .95), T(f'{s}-eye-push1-in', .75), T(f'{s}-eye-bag-incr', 1.0), T(f'{s}-eye-bag-in', .5),
                       T(f'{s}-upperarm-fat-decr', .7 * k_), T(f'{s}-lowerarm-fat-decr', .7 * k_), T(f'{s}-hand-fingers-diameter-decr', .5), T(f'{s}-hand-fingers-length-incr', .45), T(f'{s}-upperleg-fat-decr', .5 * k_), T(f'{s}-lowerleg-fat-decr', .5 * k_)]
 tg += [T(n, .75) for n in P['asym']]
+tg = [t for t in tg if t['value'] > 0] + [T(n, v) for n, v in P.get('plus', []) if v > 0]
 info['targets'] = tg
 E = 'low-poly/low-poly.mhclo'
 info.update(eyes=E, eyebrows='', eyelashes='', teeth='teeth_shape03/teeth_shape03.mhclo',
             hair=f"{P['hair']}/{P['hair']}.mhclo" if P['hair'] else '', skin_mhmat=f"{P['skin']}/{P['skin']}.mhmat",
             skin_material_type='ENHANCED', rig='game_engine',
-            clothes=[f"{P['cloth']}/{P['cloth']}.mhclo", f"{P['shoes']}/{P['shoes']}.mhclo"], alternative_materials={})
+            clothes=[f"{P['cloth']}/{P['cloth']}.mhclo", *([f"{P['shoes']}/{P['shoes']}.mhclo"] if P['shoes'] else [])], alternative_materials={})
 st = HumanService.get_default_deserialization_settings(); st['subdiv_levels'] = 0
 HumanService.deserialize_from_dict(info, st)
 human = bpy.data.objects['Human']; rig = bpy.data.objects['Human.rig']
@@ -66,6 +74,25 @@ for pb in rig.pose.bones:
             pb.rotation_quaternion = Quaternion(axl, a)
 bpy.context.view_layer.update()
 
+# torse nu ou chemise arrachée : on retire le tissu et on remontre la peau que ce tissu cachait
+if P.get('nu') or P.get('coupe'):
+    co_ = next(o for o in bpy.data.objects if o.type == 'MESH' and P['cloth'] in o.name)
+    dg = bpy.context.evaluated_depsgraph_get(); e_ = co_.evaluated_get(dg); cz = [(co_.matrix_world @ v.co) for v in e_.data.vertices]; par = list(range(len(cz)))
+    def rac(x):
+        while par[x] != x: par[x] = par[par[x]]; x = par[x]
+        return x
+    for ed_ in co_.data.edges: par[rac(ed_.vertices[0])] = rac(ed_.vertices[1])
+    ile = {}
+    for i in range(len(cz)): ile.setdefault(rac(i), []).append(i)
+    haut_ = [l for l in ile.values() if sum(cz[i].z for i in l) / len(l) > .62 * max(c.z for c in cz)]; bas_ = [l for l in ile.values() if l not in haut_]; TA = max(cz[i].z for l in bas_ for i in l); hm = max(c.z for c in cz)
+    CP = (P['coupe'] * hm if P.get('coupe') else 9.); print('TAILLE', round(TA, 3), 'coupe', round(CP, 3), 'iles', [(len(l), round(sum(cz[i].z for i in l) / len(l), 2)) for l in ile.values()])
+    ot = {i for l in haut_ for i in l if cz[i].z < CP + .035 * math.sin(cz[i].x * 31 + 1) + .02 * math.sin(cz[i].x * 83 + cz[i].y * 40)}
+    bm = bmesh.new(); bm.from_mesh(co_.data); bm.verts.ensure_lookup_table(); bmesh.ops.delete(bm, geom=[bm.verts[i] for i in ot], context='VERTS'); bm.to_mesh(co_.data); bm.free()
+    for m in [m for m in human.modifiers if m.type == 'MASK']: m.show_viewport = False
+    dg = bpy.context.evaluated_depsgraph_get(); hz_ = [(human.matrix_world @ v.co).z for v in human.evaluated_get(dg).data.vertices]
+    for m in [m for m in human.modifiers if m.type == 'MASK']:
+        m.show_viewport = True; g_ = m.vertex_group; print('MASQUE', m.name, g_)
+        if P['cloth'] in g_ or g_.lower().startswith('delete'): human.vertex_groups[g_].remove([i for i in range(len(human.data.vertices)) if TA - .035 < hz_[i] < CP + .03])
 dg = bpy.context.evaluated_depsgraph_get()
 def find_img(nt, key=None, d=0):
     for n in nt.nodes:
@@ -155,12 +182,23 @@ def machoire(kind, c):
     if f < .004: return 0.
     a = LV - math.atan2(c.z - JP.z, f); l = SS(.020, .040, abs(c.x)); b = (1 - l) * .004 + l * .24
     return SS(-b, b * 1.25, a) * SS(.004, .034, f) * (1 - SS(.0, .050, MZ - c.z))
+# ventre gonflé : on pousse la peau et le tissu vers l'avant et les côtés, autour du nombril
+if P.get('ventre'):
+    hv = max(v.co.z for v in SK.data.vertices); cv = Vector((0, .02, hv * .625))
+    for kind, c, _ in parts:
+        if kind not in ('skin', 'cloth'): continue
+        for v in c.data.vertices:
+            d_ = v.co - cv
+            if abs(d_.x) > .30: continue
+            q_ = (d_.x / .40) ** 2 + (d_.z / .30) ** 2 + (max(0, d_.y + .02) / .10) ** 2
+            if q_ < 1: v.co += Vector((d_.x * .9, d_.y - .16, d_.z * .35 - .02)).normalized() * P['ventre'] * (1 - q_) ** 1.5
+        c.data.update()
 top('pieces')
 # --- allègement par pièce ---
 def sel(o):
     bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
 def tris(o): o.data.calc_loop_triangles(); return len(o.data.loop_triangles)
-GOAL = dict(skin=3300, cloth=2500, shoe=420, hair=760, eye=140, teeth=300)
+GOAL = dict(skin=4300 if P.get('nu') or P.get('coupe') else 3300, cloth=1500 if P.get('nu') else 2500, shoe=420, hair=760, eye=140, teeth=300)
 
 # --- atlas UV : îlots d'origine, tête agrandie ---
 for kind, c, _ in parts:

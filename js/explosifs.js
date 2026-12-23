@@ -38,10 +38,10 @@ export class Explosifs{
     const y=j.W.sol(o.p[0],o.p[2]);if(b)E.allume([o.p[0],y+.02,o.p[2]],Math.max(.9,E.fixes[o.f]?.p0[3]||.9),true);else{E.allume(this.point(o,o.L*.42,o.h*.5,0),gros?2.1:1.7,o.f!==undefined);E.allume(this.point(o,-o.L*.32,o.h*.55,0),gros?1.9:1.35);}
     E.debris(c,o.T.k,b?3:7);}
   // souffle commun : effets, zombies, joueur, réactions en chaîne
-  boum(p,T,sauf){const j=this.j,J=j.joueur,st=j.st,o=[p[0],p[1]+.35,p[2]];this.eclats.push({p:[p[0],p[1]+.7+.3*T.k,p[2]],t:0,k:T.k});j.effets.explosion(p,T.k);j.sons.boum(p,T.k);
-    const r=j.horde.souffle(o,T.R,T.deg);st.tues+=r.tues;st.boum=(st.boum||0)+r.tues;if(r.touches)j.marque(r.tues>0);j.horde.bruit(p,40+20*T.k);const d=sauf?Math.hypot(this.dist(sauf,J.pos[0],J.pos[2]),J.pos[1]-p[1]>3?9:0):Math.hypot(J.pos[0]-p[0],J.pos[1]+1-p[1],J.pos[2]-p[2]);
+  boum(p,T,sauf){const j=this.j,J=j.joueur,st=j.st,o=[p[0],p[1]+.35,p[2]];if(T.chair){j.effets.eclate(p);j.sons.eclate(p);}else{this.eclats.push({p:[p[0],p[1]+.7+.3*T.k,p[2]],t:0,k:T.k});j.effets.explosion(p,T.k);j.sons.boum(p,T.k);}
+    const r=j.horde.souffle(o,T.R,T.deg,T.z);st.tues+=r.tues;st.boum=(st.boum||0)+r.tues;if(r.touches)j.marque(r.tues>0);j.horde.bruit(p,T.chair?22:40+20*T.k);const d=sauf?Math.hypot(this.dist(sauf,J.pos[0],J.pos[2]),J.pos[1]-p[1]>3?9:0):Math.hypot(J.pos[0]-p[0],J.pos[1]+1-p[1],J.pos[2]-p[2]);
     j.secousse=Math.min(3,j.secousse+3.4*T.k/(1+d*.22));if(navigator.vibrate&&d<16)navigator.vibrate(d<6?140:60);
-    if(d<T.rj&&j.W.voit(o,j.cam))j.blesse(T.dj*Math.pow(1-d/T.rj,.8)*j.dif.deg,p);this.souffle(p,T,sauf);}
+    if(d<T.rj&&j.W.voit(o,j.cam))j.blesse(T.dj*Math.pow(1-d/T.rj,.8)*j.dif.deg,p);if(T.ro)this.souffle(p,T,sauf);}
   // lumière de l'explosion la plus forte en ce moment
   lumiere(){let b=null;for(const f of this.eclats){const w=(95*Math.exp(-f.t*17/f.k)+11*Math.exp(-f.t*3.6/f.k)*(.8+.4*Math.random()))*f.k;if(!b||w>b[3])b=[...f.p,w];}return b;}
 }

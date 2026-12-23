@@ -4,7 +4,7 @@ const NIVEAUX={ // réglages par qualité
   basse:{corps:512,fins:4,loin:8,h:540,tex:512,nor:512,msaa:0,ombre:0,bas:1,aniso:1,flou:1},
   moyenne:{fins:6,loin:11,h:660,tex:1024,nor:512,msaa:0,ombre:768,bas:0,aniso:2,flou:1},
   haute:{fins:10,loin:15,h:900,tex:1024,nor:1024,msaa:4,ombre:1024,bas:0,aniso:4,flou:1}};
-const NCORPS=8;
+const NCORPS=11; // huit ordinaires, puis colosse, hurleuse et gonflé
 export class Moteur{
   constructor(cv,qualite){this.cv=cv;const gl=this.gl=cv.getContext('webgl2',{antialias:false,alpha:false,depth:false,stencil:false,powerPreference:'high-performance',preserveDrawingBuffer:false});if(!gl)throw Error('WebGL2 indisponible');
     this.q={...NIVEAUX[qualite]};this.qualite=qualite;this.ech=1;this.mem={};this.temps=0;const x=gl.getExtension('EXT_texture_filter_anisotropic');this.aniso=x?[x.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(this.q.aniso,gl.getParameter(x.MAX_TEXTURE_MAX_ANISOTROPY_EXT))]:null;
@@ -17,7 +17,7 @@ export class Moteur{
   tex(im,o={}){const gl=this.gl,t=gl.createTexture(),mip=o.mip!==false;gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
     if(im.data)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,im.width,im.height,0,gl.RGBA,gl.UNSIGNED_BYTE,im.data);else gl.texImage2D(gl.TEXTURE_2D,0,o.srgb?gl.SRGB8_ALPHA8:gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE,im);
     if(mip)gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,mip?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);const w=o.rep?gl.REPEAT:gl.CLAMP_TO_EDGE;gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,w);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,o.repY===false?gl.CLAMP_TO_EDGE:w);if(im.close)im.close();return t;}
-  async charger(av,C,armes){const gl=this.gl,A='assets/';let fait=0;const total=73,pas=()=>av(Math.min(1,++fait/total));const q=this.q;
+  async charger(av,C,armes){const gl=this.gl,A='assets/';let fait=0;const total=85,pas=()=>av(Math.min(1,++fait/total));const q=this.q;
     const bin=async u=>{const r=await fetch(A+u);if(!r.ok)throw Error(u);const b=await r.arrayBuffer();pas();return b;},js=async u=>{const r=await fetch(A+u);if(!r.ok)throw Error(u);const b=await r.json();pas();return b;};
     const carte=this.carte(C,pas);carte.catch(()=>{});
     // bruit commun
@@ -31,7 +31,7 @@ export class Moteur{
     const T=async(n,o)=>{const t=this.tex(await this.image(A+n+'.webp'),o);pas();return t;};
     [this.calq,this.part]=await Promise.all([T('calques',{rep:1}),T('particules')]);
     this.programmes();await carte;
-    {const nt=q.corps;this.zombies=await Promise.all(Array.from({length:NCORPS},async(_,k)=>{const i=k+1,I=async(n,o)=>{const t=this.tex(await this.image(A+n+'.webp',nt),o);pas();return t;},[j,b,t,n]=await Promise.all([js('morts/z'+i+'.json'),bin('morts/z'+i+'.bin'),I('morts/z'+i,{srgb:1}),I('morts/z'+i+'n')]);return this.corps(this.trie(j,b,i===6),b,t,n);}));}
+    {const nt=q.corps;this.zombies=await Promise.all(Array.from({length:NCORPS},async(_,k)=>{const i=k+1,I=async(n,o)=>{const t=this.tex(await this.image(A+n+'.webp',nt),o);pas();return t;},[j,b,t,n]=await Promise.all([js('morts/z'+i+'.json'),bin('morts/z'+i+'.bin'),I('morts/z'+i,{srgb:1}),I('morts/z'+i+'n')]);return this.corps(this.trie(j,b,i===6||i===9||i===11),b,t,n);}));}
     const [anj,anb]=await Promise.all([js('anim.json'),bin('anim.bin')]);await Promise.all(armes.map(async n=>{const [j,b]=await Promise.all([js(n+'.json'),bin(n+'.bin')]);this.armes[n]=this.armeGPU(j,b);}));this.arme=this.armes[armes[0]];this.anim={...anj,d:new Int16Array(anb)};this.dyn();av(1);}
   // fichiers couleur et relief de la matière i pour une carte ; feuillage et enseignes n'ont pas de relief propre
   matiere(C,i){const n=(C.couches||{})[i],nn=String(i).padStart(2,'0'),A='assets/';return n?i===13||i===14?[A+n+'.webp',A+'tex/13n.webp']:[A+'tex/'+n+'.webp',A+'tex/'+n+'n.webp']:i===14?[A+'enseignes.webp']:[A+'tex/'+nn+'.webp',A+'tex/'+nn+'n.webp'];}
