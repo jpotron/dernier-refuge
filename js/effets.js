@@ -1,0 +1,41 @@
+// Particules, sang, impacts, feux, fumées, poussière en suspension.
+import {hasard,borne,v3} from './maths.js';
+const IMP=[[.75,.125,.125,.125],[.875,.125,.125,.125]],SANG=[[.25,0,.25,.25],[.5,.25,.25,.25]],MUR=[.75,.75,.25,.25],MARE=[[0,0,.25,.25],[0,.25,.25,.25]],OMB=[.5,.75,.25,.25];
+export class Effets{
+  constructor(M,W,j){this.M=M;this.W=W;this.j=j;this.p=[];this.t=0;this.imp=[];this.ta=[];this.mares=[];this.poussiere=Array.from({length:46},()=>[hasard(-9,9),hasard(-1,3.5),hasard(-9,9),hasard(6.28),hasard(.5,1.2)]);this.feux=M.ville.feux.map((f,i)=>({p:f,s:i*7.3}));
+    const v=M.ville;this.panaches=[[60,-150,1],[-60,-60,1.2],[170,-60,1],[-40,-215,1.3],[90,-30,.9]].map(([x,z,k])=>({x,z,k,s:hasard(9)}));}
+  vide(){this.p.length=this.imp.length=this.ta.length=this.mares.length=0;}
+  // genre : 0 sang, 1 poussière, 2 étincelle, 3 douille, 4 fumée, 5 goutte
+  add(o){if(this.p.length<300)this.p.push(o);}
+  lum(p){const s=this.M.sonde(p[0],p[1],p[2]),S=this.M.ville.couleurSoleil;return[0,1,2].map(i=>Math.max(.04,s.sh[i]+s.sh[6+i]*.35+S[i]*s.vis*.30));}
+  sang(p,d,tete){const L=this.lum(p),r=[1.5*L[0]+.10,1.5*L[1]+.02,1.5*L[2]+.02];const n=tete?7:4;for(let i=0;i<n;i++)this.add({g:0,p:[...p],v:[d[0]*hasard(.3,2.2)+hasard(-.9,.9),hasard(-.2,1.5),d[2]*hasard(.3,2.2)+hasard(-.9,.9)],t:0,d:hasard(.28,.55),s:hasard(.05,.10)*(tete?1.5:1),k:hasard(.5,1.3),r:hasard(6.28),c:r});
+    for(let i=0;i<(tete?10:5);i++)this.add({g:5,p:[...p],v:[d[0]*hasard(.5,3.5)+hasard(-1.3,1.3),hasard(.2,2.8),d[2]*hasard(.5,3.5)+hasard(-1.3,1.3)],t:0,d:1.4,c:r});
+    const h=this.W.rayon(p,d,3.4);if(h&&(tete||Math.random()<.45))this.ajTache(h.p,h.n,hasard(.3,.62),MUR,.30,.035,.03,.9,Math.abs(h.n[1])>.7?hasard(6.28):Math.PI);}
+  ajTache(p,n,t,c,r,g,b,a,ro){this.ta.push([v3.add(p,v3.mul(n,.012)),n,t,ro??hasard(6.28),c,r,g,b,a]);if(this.ta.length>60)this.ta.shift();}
+  flaque(p){this.mares.push({p,t:0,s:hasard(.45,.8),r:hasard(6.28),c:MARE[Math.random()<.5?0:1]});if(this.mares.length>16)this.mares.shift();}
+  impact(h,d){const L=this.lum(v3.add(h.p,v3.mul(h.n,.3))),c=[L[0]*.75,L[1]*.70,L[2]*.62];this.imp.push([v3.add(h.p,v3.mul(h.n,.01)),h.n,hasard(.045,.075),hasard(6.28),IMP[Math.random()<.5?0:1],.14,.125,.11,.95]);if(this.imp.length>60)this.imp.shift();
+    for(let i=0;i<3;i++)this.add({g:1,p:v3.add(h.p,v3.mul(h.n,.04)),v:v3.add(v3.mul(h.n,hasard(.5,2.2)),[hasard(-.4,.4),hasard(0,.7),hasard(-.4,.4)]),t:0,d:hasard(.45,1.1),s:hasard(.05,.12),k:hasard(.5,1.1),r:hasard(6.28),c});if(Math.random()<.6)for(let i=0;i<3;i++){const r=v3.sub(d,v3.mul(h.n,2*v3.dot(d,h.n)));this.add({g:2,p:[...h.p],v:[r[0]*hasard(2,7)+hasard(-1.5,1.5),r[1]*hasard(2,7)+hasard(0,2),r[2]*hasard(2,7)+hasard(-1.5,1.5)],t:0,d:hasard(.12,.3)});}}
+  douille(p,v){this.add({g:3,p:[...p],v,t:0,d:2.2,a:hasard(6),w:hasard(-22,22),c:this.lum(p)});}
+  fumee(p,v,s=.05){this.add({g:1,p:[...p],v,t:0,d:hasard(.5,.9),s,k:.55,r:hasard(6.28),c:this.lum(p).map(x=>x*.8),al:.28});}
+  trait(a,b){this.add({g:6,p:[...a],b,t:0,d:.055});}
+  pas(dt){this.t+=dt;const M=this.M,cam=this.j.cam,W=this.W;
+    for(let i=this.p.length-1;i>=0;i--){const e=this.p[i];e.t+=dt;if(e.t>e.d){this.p[i]=this.p[this.p.length-1];this.p.pop();continue;}const p=e.p,v=e.v,k=e.t/e.d;
+      if(e.g===6){const q=.15+k*.7,a=v3.add(p,v3.mul(v3.sub(e.b,p),q)),d=v3.sub(e.b,p),l=v3.len(d);M.particule(a[0],a[1],a[2],.011,0,1,39,1,5,3.1,1.3,.8*(1-k),d[0],d[1],d[2],Math.min(3.2,l*.14));continue;}
+      if(e.g!==1&&e.g!==0)v[1]-=9.8*dt;else{v[0]*=1-dt*3;v[1]*=1-dt*3;v[2]*=1-dt*3;if(e.g===0)v[1]-=2.6*dt;}p[0]+=v[0]*dt;p[1]+=v[1]*dt;p[2]+=v[2]*dt;
+      if(e.g===0)M.particule(p[0],p[1],p[2],e.s+e.k*.28*Math.sqrt(k),e.r,1,38,0,e.c[0],e.c[1],e.c[2],.8*(1-k)*(1-k));
+      else if(e.g===1)M.particule(p[0],p[1],p[2],e.s+e.k*.55*Math.sqrt(k),e.r+k*.6,1,32+(i&3),0,e.c[0]*4,e.c[1]*4,e.c[2]*4,(e.al||.42)*(1-k)*Math.min(1,k*9));
+      else if(e.g===2)M.particule(p[0],p[1],p[2],.006,0,1,39,1,6,3,1,1-k,v[0],v[1],v[2],.035);
+      else if(e.g===5){const s=W.sol(p[0],p[2]);if(p[1]<s+.02){if(Math.random()<.4)this.ajTache([p[0],s+.012,p[2]],[0,1,0],hasard(.07,.2),SANG[Math.random()<.5?0:1],.30,.035,.03,.85);e.t=9;continue;}M.particule(p[0],p[1],p[2],.012,0,1,39,0,e.c[0]*.35,e.c[1]*.12,e.c[2]*.1,.9,v[0],v[1],v[2],.03);}
+      else if(e.g===3){const s=W.sol(p[0],p[2])+.012;if(p[1]<s){p[1]=s;if(v[1]<-1.2&&!e.b){e.b=1;this.j.sons.douille(p);}v[1]=Math.abs(v[1])*.32;v[0]*=.55;v[2]*=.55;e.w*=.4;if(v[1]<.3){v[1]=0;e.w=0;}}e.a+=e.w*dt;const c=e.c;M.particule(p[0],p[1],p[2],.0055,0,1,39,0,c[0]*2.6,c[1]*1.7,c[2]*.6,1,Math.cos(e.a),Math.sin(e.a)*(v[1]===0?0:1),Math.sin(e.a*.7),.021);}}
+    // feux et leurs fumées
+    let pf=null,df=1e9;for(const f of this.feux){const [x,y,z,k]=f.p,d=Math.hypot(x-cam[0],z-cam[2]);if(d<df){df=d;pf=f;}if(d>85)continue;const T=this.t*20+f.s*10,n=d<35?3:2;for(let i=0;i<n;i++){const im=Math.floor(T*(1+i*.13)+i*11)%32,s=k*(.62-.12*i),w=[[0,0],[.26,-.12],[-.24,.16]][i];M.particule(x+w[0]*k,y+s*.78,z+w[1]*k,s,Math.sin(this.t*1.7+i*2+f.s)*.05,1.12,im,.92,3.6,2.5,1.5,.92);}
+      M.particule(x,y+.5*k,z,1.5*k,0,1,39,1,.55,.20,.05,.30+.06*Math.sin(this.t*13+f.s)+.05*Math.sin(this.t*29));const m=d<45?6:3;for(let i=0;i<m;i++){const q=((this.t*.16+i/m+f.s)%1),a=Math.sin(q*3.14)**.8*.42*Math.min(1,k);M.particule(x+.9*q*q*3+Math.sin(f.s+i*3)*.3,y+1.1*k+q*6.5,z-q*1.2+Math.cos(f.s+i*2)*.3,(.35+q*1.9)*k,f.s+i+q*1.3,1,32+(i&3),0,.13+.35*(1-q)**6,.105+.12*(1-q)**6,.09,a);}
+      if(d<25&&Math.random()<dt*9*k)this.add({g:2,p:[x+hasard(-.2,.2),y+.4,z+hasard(-.2,.2)],v:[hasard(-.5,.8),hasard(3,5.5),hasard(-.5,.5)],t:0,d:hasard(.4,.9)});}
+    this.feuProche=pf&&df<16?[pf.p[0],pf.p[1]+.6,pf.p[2],pf.p[3]*(.9+.45*Math.sin(this.t*11+pf.s)+.3*Math.sin(this.t*23.7))]:[0,0,0,0];this.dFeu=df;
+    for(const f of this.panaches)for(let i=0;i<4;i++){const q=((this.t*.010+i/4+f.s)%1);M.particule(f.x+q*55*f.k,8+q*75*f.k,f.z-q*14,(7+q*26)*f.k,f.s+i*2+q,1,32+(i&3),0,.10+q*.12,.085+q*.095,.075+q*.07,.62*Math.sin(q*3.14)**.6);}
+    for(const o of this.poussiere){o[0]+=dt*(.25+.15*Math.sin(this.t*.7+o[3]));o[1]+=dt*.06*Math.sin(this.t+o[3]*3);o[2]+=dt*.12*Math.cos(this.t*.5+o[3]);const w=(v,c)=>((v-c+9)%18+18)%18-9+c,x=w(o[0],cam[0]),z=w(o[2],cam[2]);M.particule(x,cam[1]-.6+o[1]*.9,z,.009*o[4],0,1,39,.4,this.cl?this.cl[0]:1,this.cl?this.cl[1]:.7,this.cl?this.cl[2]:.5,.45);}
+    if((this.tcl=(this.tcl||0)-dt)<=0){this.tcl=.3;this.cl=this.lum(cam).map(x=>x*2.2);}
+    // calques dynamiques
+    for(const m of this.mares){m.t+=dt;const s=m.s*Math.sqrt(borne(m.t/7,0,1));M.tache(m.p,[0,1,0],s+.05,m.r,m.c,.27,.03,.025,.93);}for(const a of this.ta)M.tache(...a);for(const a of this.imp)M.tache(...a);
+    for(const z of this.j.horde.l){if(z.loin>26)continue;const x=z.J[0],w=z.J[2],h=z.J[1]-z.pos[1];M.tache([x,W.sol(x,w)+.02,w],[0,1,0],z.mort?.85:.62,0,OMB,.10,.09,.08,(z.mort?.55:.62)*(1-(z.fond||0))*borne(1.4-h*.4,.2,1));}}
+}

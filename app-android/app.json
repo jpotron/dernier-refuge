@@ -1,0 +1,30 @@
+{
+  "expo": {
+    "name": "Dernier Refuge",
+    "slug": "dernier-refuge",
+    "owner": "potronjm",
+    "version": "1.0.0",
+    "orientation": "landscape",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0d0b09",
+    "android": {
+      "package": "com.potronjm.dernierrefuge",
+      "versionCode": 1,
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundColor": "#c08a3e"
+      }
+    },
+    "plugins": [
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 180,
+          "backgroundColor": "#0d0b09"
+        }
+      ]
+    ]
+  }
+}

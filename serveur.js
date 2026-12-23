@@ -1,0 +1,8 @@
+// Petit serveur local : node serveur.js  puis http://localhost:8785 (ou l'adresse affichée, depuis le téléphone sur le même wifi)
+const http=require('http'),fs=require('fs'),path=require('path'),os=require('os');const ATELIER=process.argv.includes('--atelier'),PORT=8785;
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css','.jpg':'image/jpeg','.png':'image/png','.webp':'image/webp','.bin':'application/octet-stream','.json':'application/json','.webmanifest':'application/manifest+json','.svg':'image/svg+xml'};
+http.createServer((q,r)=>{const u=new URL(q.url,'http://x');let f=decodeURIComponent(u.pathname);if(f==='/')f='/index.html';
+  if(ATELIER&&q.method==='POST'&&f==='/sauver'){if(!/^(::1|(::ffff:)?127\.0\.0\.1)$/.test(q.socket.remoteAddress)){r.writeHead(403);return r.end();}const n=u.searchParams.get('nom')||'';if(!/^(assets|icones|captures)\/[a-z0-9_-]+\.(webp|png|jpg)$/.test(n)){r.writeHead(400);return r.end();}const b=[];q.on('data',d=>b.push(d));q.on('end',()=>{fs.writeFileSync(path.join(__dirname,n),Buffer.concat(b));r.end('ok');});return;}
+  const p=path.join(__dirname,path.normalize(f).replace(/^(\.\.[\/\\])+/,''));if(!p.startsWith(__dirname)||/[\\\/]\.git/.test(p)){r.writeHead(403);return r.end();}
+  fs.readFile(p,(e,d)=>{if(e){r.writeHead(404);return r.end('404');}r.writeHead(200,{'Content-Type':types[path.extname(p)]||'application/octet-stream','Cache-Control':ATELIER?'no-store':'no-cache'});r.end(d);});
+}).listen(PORT,()=>{console.log('Dernier Refuge : http://localhost:'+PORT);for(const l of Object.values(os.networkInterfaces()))for(const a of l)if(a.family==='IPv4'&&!a.internal)console.log('Depuis le téléphone (même wifi) : http://'+a.address+':'+PORT);});
