@@ -5,7 +5,7 @@ export class Grenades{
   constructor(j){this.j=j;this.mG=new Float32Array(12);this.vide();}
   vide(){this.l=[];this.n=MAX;this.rech=0;this.vise=false;this.geste=null;this.vu=-1;}
   // appui : la courbe apparaît ; relâchement : la grenade part
-  appuie(){const j=this.j;if(j.etat!=='jeu'||j.fini||j.chg||this.geste||this.vise)return;if(this.n<=0){j.sons.vide();j.refus();return;}this.vise=true;}
+  appuie(){const j=this.j;if(j.etat!=='jeu'||j.fini||j.chg||this.geste||this.vise||j.joueur.bas||j.joueur.mort)return;if(this.n<=0){j.sons.vide();j.refus();return;}this.vise=true;}
   relache(){if(!this.vise)return;this.vise=false;const j=this.j;if(j.etat!=='jeu'||j.fini||this.n<=0)return;j.rech.coupe(true);this.n--;this.geste={t:0};j.sons.goupille();}
   annule(){this.vise=false;}
   // d'où et comment part la grenade
@@ -14,12 +14,16 @@ export class Grenades{
   vole(g,dt){const W=this.j.W,v=g.v;let choc=0,r=dt;v[1]-=G*dt;for(let k=0;k<3&&r>1e-4;k++){const l=v3.len(v);if(l<.04)break;const d=v3.mul(v,1/l),m=W.rayon(g.p,d,l*r+R);if(!m){g.p=v3.add(g.p,v3.mul(v,r));break;}const a=Math.max(0,m.t-R);g.p=v3.add(g.p,v3.mul(d,a));r-=Math.max(a/l,1e-3);const n=m.n,vn=v3.dot(v,n),so=n[1]>.6;choc=Math.max(choc,-vn);if(so&&vn<-.9)g.sol=1;for(let i=0;i<3;i++)v[i]=(v[i]-n[i]*vn)*(so?.45:.72)-n[i]*vn*(-vn<.9&&so?0:.36);}
     const y=W.sol(g.p[0],g.p[2])+R;if(g.p[1]<y){g.p[1]=y;if(v[1]<0){if(v[1]<-.9)g.sol=1;choc=Math.max(choc,-v[1]);v[1]=v[1]<-.9?-v[1]*.36:0;v[0]*=.45;v[2]*=.45;}}if(g.p[1]<y+.02&&Math.abs(v[1])<.5){const f=1-Math.min(1,dt*2.4);v[0]*=f;v[2]*=f;}return choc;}
   pas(dt){const j=this.j;if(this.n<MAX){this.rech+=dt;if(this.rech>=RECHARGE){this.rech=0;this.n++;}}if(j.fini||j.chg)this.vise=false;
-    const a=this.geste;if(a){const t0=a.t;a.t+=dt;if(t0<LACHE&&a.t>=LACHE&&!j.fini){this.l.push(this.depart());j.sons.lance();}if(a.t>=GESTE)this.geste=null;}
+    const a=this.geste;if(a){const t0=a.t;a.t+=dt;if(t0<LACHE&&a.t>=LACHE&&!j.fini){const g=this.depart();this.l.push(g);j.sons.lance();j.duo?.jette(g);}if(a.t>=GESTE)this.geste=null;}
     for(let i=this.l.length-1;i>=0;i--){const g=this.l[i];g.t-=dt;const n=dt>.012?2:1;for(let k=0;k<n;k++){const c=this.vole(g,dt/n);if(c>.9){j.sons.rebond(g.p,Math.min(1,c/7));g.w=[hasard(-9,9),hasard(-6,6),hasard(-9,9)];}}
       if(g.sol)g.t=Math.min(g.t,g.dit?g.t:APRES),g.dit=1;   // une fois au sol, elle explose vite : là où la courbe l'annonçait
       for(const z of j.horde.l){if(z.mort||g.z===z)continue;const dx=g.p[0]-z.pos[0],dz=g.p[2]-z.pos[2],h=g.p[1]-z.pos[1];if(dx*dx+dz*dz<.085&&h<(z.rampe>.5?.4:1.75)){g.z=z;g.v[0]*=-.12;g.v[2]*=-.12;j.sons.rebond(g.p,.3);}}
       const vi=Math.min(1,v3.len(g.v)/4),w=v3.mul(g.w,dt*vi),l=v3.len(w);if(l>1e-4){const [x,y,z]=v3.mul(w,1/l),s=Math.sin(l),c=Math.cos(l),q=1-c,A=[c+x*x*q,x*y*q-z*s,x*z*q+y*s,y*x*q+z*s,c+y*y*q,y*z*q-x*s,z*x*q-y*s,z*y*q+x*s,c+z*z*q],B=g.r;g.r=[0,1,2].flatMap(a=>[0,1,2].map(b=>A[a*3]*B[b]+A[a*3+1]*B[3+b]+A[a*3+2]*B[6+b]));}
-      if(g.t<=0){this.l.splice(i,1);j.expl.boum(g.p,GRENADE);}}}
+      // celle du partenaire (g.vue) : c'est son téléphone qui dit où et quand elle explose
+      if(g.vue){if(g.t<-1.5)this.l.splice(i,1);}else if(g.t<=0){this.l.splice(i,1);j.duo?.dit({e:'g',p:g.p.map(v=>+v.toFixed(2))});j.expl.boum(g.p,GRENADE,null,j.moi);}}}
+  // la grenade du partenaire, lancée puis explosée
+  recue(p,v){if(this.l.length<8)this.l.push({p,v,t:MECHE,r:[1,0,0,0,1,0,0,0,1],w:[hasard(5,9),hasard(-3,3),hasard(-3,3)],nb:0,vue:1});}
+  eclatee(p){const i=this.l.findIndex(g=>g.vue);if(i>=0)this.l.splice(i,1);this.j.expl.boum(p,GRENADE,null,1-this.j.moi);}
   // arme baissée pendant le geste (0..1), puis main qui arme et lance
   baisse(){const a=this.geste;return a?liss(0,.13,a.t)*liss(GESTE,.56,a.t):0;}
   main(){const a=this.geste;if(!a||a.t<.09||a.t>.66)return null;const K=[[.09,-.04,-.36,.02,-.35],[.24,-.045,.015,-.03,.30],[.34,-.05,.05,.03,.46],[LACHE,.03,.10,-.10,-.10],[.66,.12,-.46,-.06,-1.15]];let i=0;while(i<K.length-2&&a.t>K[i+1][0])i++;const A=K[i],B=K[i+1],u=liss(A[0],B[0],a.t),x=mel(A[1],B[1],u),y=mel(A[2],B[2],u),z=mel(A[3],B[3],u),r=mel(A[4],B[4],u),c=Math.cos(r),s=Math.sin(r),P=[-.16,-.34,-.12],m=this.mG;

@@ -27,6 +27,9 @@ Z = {
     plus=[('mouth-scale-vert-incr', 1.), ('mouth-scale-horiz-incr', .5), ('measure-neck-height-incr', .8), ('head-scale-vert-incr', .5), ('torso-scale-horiz-decr', .4), ('stomach-tone-decr', .3), ('breast-volume-vert-down', .0)] + [(f'{s}-{n}', v) for s in 'lr' for n, v in (('lowerarm-scale-vert-incr', .7), ('upperarm-scale-vert-incr', .3), ('upperarm-muscle-decr', .8), ('lowerarm-muscle-decr', .8), ('upperleg-muscle-decr', .8), ('lowerleg-muscle-decr', .8))]),
  'z11': dict(gender=1, age=.66, muscle=.30, weight=1., height=.50, race='caucasian', skin='old_caucasian_male', hair='short04', cloth='male_casualsuit04', shoes='shoes05', seed=11, asym=('asym-cheek-2-l', 'asym-jaw-1-r'), mech=(.015, .04), plaie='joue', fin=0, coupe=.86, ventre=.115,
     plus=[('stomach-pregnant-incr', 1.), ('stomach-tone-decr', 1.), ('measure-waist-circ-incr', 1.), ('measure-underbust-circ-incr', .8), ('head-fat-incr', 1.), ('neck-double-incr', 1.), ('measure-neck-circ-incr', .8), ('hip-scale-horiz-incr', .5), ('torso-scale-depth-incr', .6)] + [(f'{s}-{n}', v) for s in 'lr' for n, v in (('upperarm-fat-incr', .8), ('lowerarm-fat-incr', .7), ('cheek-volume-incr', .8), ('upperleg-fat-incr', .6))]),
+
+ # le partenaire du jeu à deux : bien vivant (visage intact, bouche fermée, mains prêtes à tenir une arme), peint par survivant_peau.py
+ 'z12': dict(gender=1, age=.52, muscle=.62, weight=.42, height=.62, race='caucasian', skin='young_caucasian_male', hair='short02', cloth='male_casualsuit02', shoes='shoes06', seed=12, asym=(), mech=None, plaie='', fin=0, vivant=True),
 }
 P = Z[PID]; rng = np.random.default_rng(P['seed'] * 77)
 
@@ -44,6 +47,7 @@ tg += [T('eye-left-slit', .25), T('eye-right-slit', .05)]
 for s in 'lr': tg += [T(f'{s}-cheek-volume-decr', 1.0 * k_), T(f'{s}-cheek-inner-decr', 1.0 * k_), T(f'{s}-cheek-bones-incr', .95), T(f'{s}-eye-push1-in', .75), T(f'{s}-eye-bag-incr', 1.0), T(f'{s}-eye-bag-in', .5),
                       T(f'{s}-upperarm-fat-decr', .7 * k_), T(f'{s}-lowerarm-fat-decr', .7 * k_), T(f'{s}-hand-fingers-diameter-decr', .5), T(f'{s}-hand-fingers-length-incr', .45), T(f'{s}-upperleg-fat-decr', .5 * k_), T(f'{s}-lowerleg-fat-decr', .5 * k_)]
 tg += [T(n, .75) for n in P['asym']]
+if P.get('vivant'): tg = []
 tg = [t for t in tg if t['value'] > 0] + [T(n, v) for n, v in P.get('plus', []) if v > 0]
 info['targets'] = tg
 E = 'low-poly/low-poly.mhclo'
@@ -66,7 +70,7 @@ for pb in rig.pose.bones:
         if n.startswith(f):
             j = int(n.split('_')[1])
             # axe de flexion : perpendiculaire à l'os et à la paume, en espace os
-            a = (.35 if j == 1 else .75 if j == 2 else .5) * k * float(rng.uniform(.6, 1.25))
+            a = (.35 if j == 1 else .75 if j == 2 else .5) * (1.55 if P.get('vivant') else k * float(rng.uniform(.6, 1.25)))
             s = 1 if n.endswith('_l') else -1
             b = rig.data.bones[n]; d = (b.tail_local - b.head_local).normalized()
             palm = Vector((-s, 0, -.6)).normalized()  # la paume regarde vers le corps en pose A
@@ -166,6 +170,7 @@ eL, eR = moy(EY, lambda c: c.x > 0), moy(EY, lambda c: c.x < 0); HC = (eL + eR) 
 fr = sorted(v.co.z for v in TE.data.vertices if v.co.y < yt + .012); mi_ = (min(zt) + max(zt)) / 2; ga = max(range(len(fr) - 1), key=lambda i: (fr[i + 1] - fr[i]) * (abs((fr[i + 1] + fr[i]) / 2 - mi_) < .010)); BO = Vector((0, yt - .006, (fr[ga] + fr[ga + 1]) / 2)); print('BOUCHE', [round(c, 3) for c in BO], 'ouverture', round(fr[ga + 1] - fr[ga], 4), 'dents', round(min(zt), 3), round(max(zt), 3), 'YEUX', [round(c, 3) for c in HC])
 creux = []
 for s_ in (1, -1): creux += [(Vector((s_ * .047, HC.y + .022, BO.z + .012)), .030, .0065 * k_), (Vector((s_ * .066, HC.y + .028, HC.z + .030)), .026, .0045), (Vector((s_ * abs(HC.x + eL.x), HC.y - .010, HC.z - .021)), .013, .0028)]
+if P.get('vivant'): creux = []
 SK.data.update(); nm_ = [v.normal.copy() for v in SK.data.vertices]
 for v, n_ in zip(SK.data.vertices, nm_):
     for c_, r_, p_ in creux:

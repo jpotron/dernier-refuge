@@ -53,6 +53,8 @@ export class Sons{
   en(p,b,g,o={}){const {d,pan}=this.ou(p);if(d>70)return;return this.joue(b,g/(1+d*.16),{pan,pbas:d>5?Math.max(600,9000/(1+d*.14)):0,...o});}
   al(l){return l[Math.random()*l.length|0];}
   tir(n,fin){if(!this.pret)return;const p=n==='tirP';this.joue(this.al(this.b[n]),p?.56:.62,{v:hasard(.96,1.05),rev:p?.30:.16});if(fin)this.joue(this.b.queue,.42,{v:hasard(.95,1.05)});}
+  // l'arme du partenaire, là où il se trouve
+  tirDe(p,n){if(this.pret)this.en(p,this.al(this.b[n]),n==='tirP'?.62:.68,{v:hasard(.94,1.04),rev:.25});}
   change(){if(this.pret)this.joue(this.b.change,.5,{v:hasard(.96,1.04)});}corne(){if(this.pret)this.joue(this.b.corne,.45,{pan:-.2,rev:.5});}
   goupille(){if(this.pret)this.joue(this.b.goupille,.42,{pan:-.35});}lance(){if(this.pret)this.joue(this.b.lance,.4,{pan:-.2});}vide(){if(this.pret)this.joue(this.b.vide,.3);}mec(n,g,v){if(this.pret)this.joue(this.b[n],g,{v:v*hasard(.97,1.03),pan:-.05});}rebond(p,g){if(this.pret)this.en(p,this.al(this.b.rebond),.55*g,{v:hasard(.9,1.12)});}
   prise(p){if(this.pret)this.en(p,this.b.lance,1.3,{v:.45});}tole(p,g){if(!this.pret)return;this.en(p,this.b.corps,.9*g,{v:.8});this.en(p,this.al(this.b.rebond),.8*g,{v:hasard(.42,.55),rev:.3});}

@@ -1,5 +1,7 @@
 // Petites mathématiques 3D du moteur (matrices en colonnes, quaternions xyzw).
 export const borne=(x,a,b)=>x<a?a:x>b?b:x,mel=(a,b,t)=>a+(b-a)*t,liss=(a,b,x)=>{x=borne((x-a)/(b-a),0,1);return x*x*(3-2*x);},hasard=(a=1,b)=>b===undefined?Math.random()*a:a+Math.random()*(b-a);
+// suite de nombres au hasard, toujours la même pour une même graine : les deux téléphones d'une partie à deux fabriquent ainsi les mêmes zombies
+export const alea=s=>{let a=Math.imul(s,2654435761)>>>0;return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};};
 export const v3={sub:(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],add:(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],mul:(a,k)=>[a[0]*k,a[1]*k,a[2]*k],dot:(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross:(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],len:a=>Math.hypot(a[0],a[1],a[2]),nor:a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/l,a[1]/l,a[2]/l];}};
 export function mm(a,b,o=new Float32Array(16)){for(let c=0;c<4;c++)for(let r=0;r<4;r++)o[c*4+r]=a[r]*b[c*4]+a[4+r]*b[c*4+1]+a[8+r]*b[c*4+2]+a[12+r]*b[c*4+3];return o;}
 export function perspective(fy,as,n,f){const t=1/Math.tan(fy/2),o=new Float32Array(16);o[0]=t/as;o[5]=t;o[10]=(f+n)/(n-f);o[11]=-1;o[14]=2*f*n/(n-f);return o;}

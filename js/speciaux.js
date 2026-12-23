@@ -30,8 +30,8 @@ export class Speciaux{
   parcours(a){const j=this.j,H=j.horde;while(this.plan.length&&this.plan[0][1]<a-14)this.plan.shift();const p=this.plan[0];if(p&&a>p[1]-34&&!(j.siege>0)){if(this.combien(p[0])>=(p[0]==='gonfle'?2:1))this.plan.shift();else{const q=H.place(Math.max(a+15,p[1]-10),Math.min(this.fin-10,p[1]+18));if(q){this.plan.shift();const z=H.ajoute(q[0],q[1],{spe:p[0]});z.eveil=1;}}}
     if(!this.garde&&a>this.fin-92)this.garde=this.gardien(this.fin-27,this.fin-13);}
   // un gonflé meurt : son ventre lâche un instant plus tard
-  creve(z){if(z.creve)return;z.creve=1;this.file.push({z,t:hasard(.05,.14)});}
-  eclate(z){const j=this.j,p=[z.J[6],z.J[7],z.J[8]],o=z.T.t0[2];z.gv=.70;z.nP=4;z.plaies.set([o[0],o[1]-.02,o[2]+.24,.34],0);z.plaies.set([o[0]+.05,o[1]-.16,o[2]+.20,.24],4);z.plaies.set([o[0]-.08,o[1]+.12,o[2]+.18,.20],8);for(const b of[1,2])if(!(z.perdu&b)&&Math.random()<.45){z.perdu|=b;j.horde.moignon(z,b);}j.expl.boum(p,{...VENTRE,z});if(z.pantin)j.horde.corps.souleve(z,[hasard(-1.5,1.5),2.4,hasard(-1.5,1.5)]);}
+  creve(z){if(z.creve)return;z.creve=1;if(!this.j.invite)this.file.push({z,t:hasard(.05,.14)});}
+  eclate(z){const j=this.j;if(j.hote)j.duo.dit({e:'c',id:z.id});const p=[z.J[6],z.J[7],z.J[8]],o=z.T.t0[2];z.gv=.70;z.nP=4;z.plaies.set([o[0],o[1]-.02,o[2]+.24,.34],0);z.plaies.set([o[0]+.05,o[1]-.16,o[2]+.20,.24],4);z.plaies.set([o[0]-.08,o[1]+.12,o[2]+.18,.20],8);for(const b of[1,2])if(!(z.perdu&b)&&Math.random()<.45){z.perdu|=b;j.horde.moignon(z,b);}j.expl.boum(p,{...VENTRE,z},undefined,z.par??0);if(z.pantin)j.horde.corps.souleve(z,[hasard(-1.5,1.5),2.4,hasard(-1.5,1.5)]);}
   // le cri de la hurleuse : tout le monde se réveille, accourt, et d'autres arrivent
   appel(z){const j=this.j,H=j.horde;H.bruit(z.pos,60);for(const o of H.l)if(!o.mort&&!o.dort&&o!==z&&!o.S?.roc&&Math.hypot(o.pos[0]-z.pos[0],o.pos[2]-z.pos[2])<48)o.exc=hasard(4,5.5);j.ruee=Math.max(j.ruee||0,2.5);j.secousse=Math.max(j.secousse,.5*borne(1-z.loin/40,0,1));}
 }

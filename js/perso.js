@@ -8,10 +8,12 @@ const qm=(o,i,a,j,b,k)=>{const ax=a[j],ay=a[j+1],az=a[j+2],aw=a[j+3],bx=b[k],by=
 const PERTE=new Uint8Array(NB);PERTE[AL]=PERTE[ML]=1;PERTE[AR]=PERTE[MR]=2;PERTE[JL]=PERTE[PL]=PERTE[OL]=4;PERTE[JR]=PERTE[PR]=PERTE[OR]=8;
 // matrice 3×4 : rotation (quaternion) et échelle autour du point de repos h, amené en (px,py,pz)
 function matrice(os,m,x,y,w,k,E,px,py,pz,h){const a=E*(1-2*(y*y+w*w)),b=E*2*(x*y-w*k),d=E*2*(x*w+y*k),f=E*2*(x*y+w*k),g=E*(1-2*(x*x+w*w)),l=E*2*(y*w-x*k),n=E*2*(x*w-y*k),u=E*2*(y*w+x*k),v=E*(1-2*(x*x+y*y));os[m]=a;os[m+1]=b;os[m+2]=d;os[m+3]=px-a*h[0]-b*h[1]-d*h[2];os[m+4]=f;os[m+5]=g;os[m+6]=l;os[m+7]=py-f*h[0]-g*h[1]-l*h[2];os[m+8]=n;os[m+9]=u;os[m+10]=v;os[m+11]=pz-n*h[0]-u*h[1]-v*h[2];}
+// tenue de l'arme vue de l'extérieur : ref, point de l'arme posé sur le corps ; d et g, poignets droit et gauche ; dd et dg, sens des mains (droite, haut, avant)
+const TENUE={mitrailleuse:{ref:[.115,-.15,.01],d:[.115,-.265,-.215],g:[.090,-.255,-.600],dd:[-.15,.25,1],dg:[.35,.35,1]},pistolet:{ref:[.060,-.150,-.345],d:[.075,-.185,-.275],g:[.030,-.215,-.300],dd:[-.10,.15,1],dg:[.45,.25,1]}};
 export class Corps{
   constructor(M){this.A=M.anim;this.clips={};for(const c of this.A.clips)this.clips[c.nom]=c;const R=this.A.repos;
-    this.T=M.zombies.map(z=>{const t=z.tetes,d=(i,j)=>v3.nor(v3.sub(t[j],t[i])),s=(i,j)=>v3.nor(v3.sub(R[j],R[i])),C=new Float32Array(NB*4);for(let i=0;i<NB;i++)C[i*4+3]=1;const m=(i,j)=>C.set(q.vers(d(i,j),s(i,j)),i*4);m(BL,AL);m(AL,ML);C.copyWithin(ML*4,AL*4,AL*4+4);m(BR,AR);m(AR,MR);C.copyWithin(MR*4,AR*4,AR*4+4);m(CuL,JL);m(JL,PL);m(CuR,JR);m(JR,PR);
-      const rel=new Float32Array(NB*3);t.forEach((p,i)=>{const o=i?t[PAR[i]]:[0,0,0];rel.set(v3.sub(p,o),i*3);});return{t,C,rel,j:z.machoire||t[TE],h:t[0][1],dir:{[BL]:d(BL,AL),[AL]:d(AL,ML),[BR]:d(BR,AR),[AR]:d(AR,MR),[CuL]:d(CuL,JL),[JL]:d(JL,PL),[CuR]:d(CuR,JR),[JR]:d(JR,PR),[TE]:[0,.98,.2]}};});
+    this.gabarit=z=>{const t=z.tetes,d=(i,j)=>v3.nor(v3.sub(t[j],t[i])),s=(i,j)=>v3.nor(v3.sub(R[j],R[i])),C=new Float32Array(NB*4);for(let i=0;i<NB;i++)C[i*4+3]=1;const m=(i,j)=>C.set(q.vers(d(i,j),s(i,j)),i*4);m(BL,AL);m(AL,ML);C.copyWithin(ML*4,AL*4,AL*4+4);m(BR,AR);m(AR,MR);C.copyWithin(MR*4,AR*4,AR*4+4);m(CuL,JL);m(JL,PL);m(CuR,JR);m(JR,PR);
+      const rel=new Float32Array(NB*3);t.forEach((p,i)=>{const o=i?t[PAR[i]]:[0,0,0];rel.set(v3.sub(p,o),i*3);});return{t,C,rel,j:z.machoire||t[TE],h:t[0][1],dir:{[BL]:d(BL,AL),[AL]:d(AL,ML),[BR]:d(BR,AR),[AR]:d(AR,MR),[CuL]:d(CuL,JL),[JL]:d(JL,PL),[CuR]:d(CuR,JR),[JR]:d(JR,PR),[TE]:[0,.98,.2]}};};this.T=M.zombies.map(this.gabarit);
     this.t1=new Float32Array(PAS);this.t2=new Float32Array(PAS);this.t3=new Float32Array(NB*4);this.acc=new Float32Array(NB*4);
     // vitesse au sol naturelle de chaque marche : évite les pieds qui glissent
     this.vit={};for(const n of['Walk_Loop','Jog_Fwd_Loop','Sprint_Loop'])this.vit[n]=this.vitesse(this.clips[n],this.T[0]);}
@@ -26,9 +28,9 @@ export class Corps{
   neuf(type,g,S){const T0=this.T[type],e=S?mel(S.ech[0],S.ech[1],g()):.95+g()*.09,T={...T0,t0:T0.t,t:T0.t.map(p=>v3.mul(p,e)),rel:T0.rel.map(x=>x*e),h:T0.h*e,ech:e},ch=l=>l[g()*l.length|0],bo=g();
     const pe=S?[1,1,1]:ch([[1,1,1],[.90,.94,.82],[1.06,1,.88],[.84,.81,.85],[.95,.92,.88]]),ve=S?[1,1,1]:ch([[1,1,1],[1.08,1,.88],[.72,.80,.98],[.60,.60,.62],[.95,.74,.68],[.76,.88,.76],[.88,.87,.82]]),cx=type===3||S?[1,1,1]:type===6?ch([[.5,.48,.46],[.36,.38,.42],[.72,.56,.42]]):ch([[1,1,1],[1.5,1.2,.95],[2.1,1.95,1.75],[.8,.8,.8]]);
     return{type,T,Q:new Float32Array(NB*4),P:new Float32Array(NB*3),J:new Float32Array(NB*3),os:new Float32Array(NO*12),plaies:new Float32Array(24),teinte:new Float32Array([...pe,...ve,...cx]),ph:g()*40,s:g()*100,r:new Float32Array(12),tSp:g()*5,go:0,gueule:0,rampe:0,perdu:0,
-      st:{bras:g()<.38?.12:.5+g()*.45,bas:.1+g()*.35,ecart:.05+g()*.2,penche:.10+g()*.32,tete:(g()-.5)*.8,cou:(g()-.5)*.4,boite:bo<.62?(g()<.5?1:-1)*(.35+g()*.65):0,tors:(g()-.5)*.4,un:g()<.4?(g()<.5?1:2):0,dec:.02+g()*.12,pas:g()*.045,mou:g()*.7,sac:.4+g()*.6,...(S?this.allure(S):{})}};}
+      st:{bras:g()<.38?.12:.5+g()*.45,bas:.1+g()*.35,ecart:.05+g()*.2,penche:.10+g()*.32,tete:(g()-.5)*.8,cou:(g()-.5)*.4,boite:bo<.62?(g()<.5?1:-1)*(.35+g()*.65):0,tors:(g()-.5)*.4,un:g()<.4?(g()<.5?1:2):0,dec:.02+g()*.12,pas:g()*.045,mou:g()*.7,sac:.4+g()*.6,...(S?this.allure(S,g):{})}};}
   // démarche des spéciaux : le colosse voûté, bras écartés ; la hurleuse droite et raide ; le gonflé penché en arrière sous son ventre
-  allure(S){return S.roc?{bras:.12,bas:.35,ecart:.85,penche:.40,tete:0,cou:0,boite:.22,tors:0,un:0,pas:.055,sac:.35}:S.hurle?{bras:.10,bas:.3,ecart:.34,penche:.05,boite:0,un:0,pas:.0,sac:.8}:{bras:.18,bas:.25,ecart:1.0,penche:-.06,tete:(Math.random()-.5)*.4,cou:0,boite:(Math.random()<.5?1:-1)*.45,tors:0,un:0,pas:.05,sac:.5};}
+  allure(S,g){return S.roc?{bras:.12,bas:.35,ecart:.85,penche:.40,tete:0,cou:0,boite:.22,tors:0,un:0,pas:.055,sac:.35}:S.hurle?{bras:.10,bas:.3,ecart:.34,penche:.05,boite:0,un:0,pas:.0,sac:.8}:{bras:.18,bas:.25,ecart:1.0,penche:-.06,tete:(g()-.5)*.4,cou:0,boite:(g()<.5?1:-1)*.45,tors:0,un:0,pas:.05,sac:.5};}
   // une balle ou un souffle : le buste se tord, plie, puis revient (ressorts) ; p et d dans le monde
   choque(z,p,d,f,tete){const s=Math.sin(-z.cap),c=Math.cos(-z.cap),x=p[0]-z.pos[0],w=p[2]-z.pos[2],px=x*c+w*s,pz=-x*s+w*c,dx=d[0]*c+d[2]*s,dz=-d[0]*s+d[2]*c,r=z.r;r[1]+=dz*f*4.2;r[3]+=borne((pz*dx-px*dz)*f*26,-9,9);r[5]-=dx*f*4;const h=tete?2.6:.8;r[7]+=dz*f*5*h;r[9]+=borne(-px*dz*f*18*h,-9,9);r[11]-=dx*f*5*h;}
   // deux os : position de l'articulation du milieu
@@ -68,6 +70,28 @@ export class Corps{
     // mâchoire : pend, claque, s'ouvre pour grogner et mordre
     z.gueule=Math.max(0,z.gueule-dt*.9);const vo=.05+.07*Math.sin(t*1.3+z.s*2)+.05*Math.sin(t*5.1+z.s)*pr+.42*Math.min(1,z.gueule*1.6)+.38*(z.att>=0?Math.sin(Math.min(1,z.att*2.2)*Math.PI):0);z.go+=(mel(vo,1.02+.07*Math.sin(t*43),Math.max(hu,en*.7))-z.go)*Math.min(1,dt*11);
     z.P[0]=P0[0];z.P[1]=P0[1];z.P[2]=P0[2];if(z.rampe>0)this.ramper(z,T,t);this.chaine(z,T);}
+  // le partenaire de la partie à deux : bien vivant, il court droit, regarde où il vise et tient son arme à deux mains
+  // z.vit, z.pas (cap de sa marche), z.vise (cap de son regard), z.tang, z.bas 0..1 (à terre), z.recul 0..1, z.charge 0..1 (main au chargeur), z.jet (0..1 pendant un lancer, sinon -1)
+  tireur(z,dt,t){const T=z.T,O=z.Q,Q=this.t1,c=this.clips,A=this.acc,v=z.vit,im=borne(v/.7,0,1),co=borne((v-2.1)/1.5,0,1),sp=borne((v-4.8)/.9,0,1),tour=a=>Math.atan2(Math.sin(a),Math.cos(a)),X=a=>q.axe(1,0,0,a),Y=a=>q.axe(0,1,0,a);
+    // hanches tournées vers la marche ; à reculons, les mêmes pas joués à l'envers
+    let m=tour(z.pas-z.vise),se=1;if(Math.abs(m)>(z.arr?1.5:2)){m=tour(m+Math.PI);se=-1;}z.arr=se<0;z.off=(z.off||0)+(borne(m,-1.1,1.1)*im-(z.off||0))*Math.min(1,dt*9);z.cap=z.vise+z.off;
+    const vw=this.vit.Walk_Loop,vj=this.vit.Jog_Fwd_Loop,vs=this.vit.Sprint_Loop,cyc=mel(mel(v/vw*30/(c.Walk_Loop.n-1),v/vj*30/(c.Jog_Fwd_Loop.n-1),co),v/vs*30/(c.Sprint_Loop.n-1),sp);z.cy=((z.cy||0)+se*Math.min(cyc,2.6)*dt+4)%1;
+    this.ech(c.Idle_Loop,t*22,Q,1);if(im>0)this.ech(c.Walk_Loop,z.cy*(c.Walk_Loop.n-1),Q,im,1);if(co>0)this.ech(c.Jog_Fwd_Loop,z.cy*(c.Jog_Fwd_Loop.n-1),Q,co,1);if(sp>0)this.ech(c.Sprint_Loop,z.cy*(c.Sprint_Loop.n-1),Q,sp,1);if(z.bas>0)this.ech(c.Fixing_Kneeling,66+34*Math.sin(t*.35),Q,liss(0,1,z.bas),1);
+    for(let i=0;i<NB;i++)qm(O,i*4,Q,i*4,T.C,i*4);const pi=z.arme==='pistolet',to=pi?-.18:-.62,b=z.bas,dro=mel(co*.16+sp*.10,.38,b),pl=z.tang*.55+dro;
+    // le buste se redresse, se tourne vers la cible et suit la visée ; la tête garde le regard droit
+    const add={[S1]:q.mul(Y((to-z.off)*.30),X(-pl*.30)),[S2]:q.mul(Y((to-z.off)*.35),X(-pl*.35)),[S3]:q.mul(Y((to-z.off)*.35),X(-pl*.35)),[CO]:q.mul(Y(-to*.45),X(-z.tang*.2-dro*.10)),[TE]:q.mul(Y(-to*.55),X(-z.tang*.25+.08))};
+    for(let i=0;i<NB;i++){const o=i*4;if(!i){A[0]=A[1]=A[2]=0;A[3]=1;continue;}const p=PAR[i]*4;if(add[i])qm(A,o,A,p,add[i],0);else{A[o]=A[p];A[o+1]=A[p+1];A[o+2]=A[p+2];A[o+3]=A[p+3];}if(i<CuL)qm(O,o,A,o,O.slice(o,o+4),0);}
+    z.P[0]=T.t[0][0]+Q[88]*T.h*.6;z.P[1]=T.t[0][1]+Q[89]*T.h;z.P[2]=T.t[0][2]+Q[90]*T.h*.6;z.go=.09;this.chaine(z,T);
+    // l'arme : crosse à l'épaule, ou pistolet à bout de bras ; repère de l'arme : x à droite, y en haut, -z vers l'avant
+    const a=-z.off,ch=z.charge||0,ta=z.tang-ch*.12,F=[Math.sin(a)*Math.cos(ta),Math.sin(ta),Math.cos(a)*Math.cos(ta)],R=[-Math.cos(a),0,Math.sin(a)],U=v3.cross(R,F),pt=i=>[z.P[i*3],z.P[i*3+1],z.P[i*3+2]],HL=pt(BL),HR=pt(BR),re=TENUE[pi?'pistolet':'mitrailleuse'],r=z.recul||0;
+    const B=pi?v3.add(v3.mul(v3.add(HL,HR),.5),v3.add(v3.mul(F,.47-.05*r-.12*ch),v3.mul(U,.10+.02*r))):v3.add(HR,v3.add(v3.mul(F,.05-.035*r),v3.add(v3.mul(R,-.055),v3.mul(U,.035-.05*ch))));
+    const lieu=w=>[0,1,2].map(i=>B[i]+R[i]*(w[0]-re.ref[0])+U[i]*(w[1]-re.ref[1])-F[i]*(w[2]-re.ref[2]));z.arm={o:lieu([0,0,0]),R,U,F};
+    let G=lieu(re.g);if(ch>0){const h=v3.add(pt(PE),[.16,.10,.16]);G=v3.add(v3.mul(G,1-ch),v3.mul(h,ch));}
+    const j=z.jet??-1,le=j>=0?liss(0,.18,j)*liss(1,.7,j):0;if(le>0){const k=liss(.36,.52,j),h=v3.add(HL,[mel(.16,.02,k),mel(.36,.10,k),mel(-.22,.50,k)]);G=v3.add(v3.mul(G,1-le),v3.mul(h,le));}
+    for(const [bo,av,ma,H,M,di,po]of[[BL,AL,ML,HL,G,le>.3||ch>.3?null:re.dg,[.55,-1,-.1]],[BR,AR,MR,HR,lieu(re.d),re.dd,[-.75,-1,-.25]]]){const K=this.coude(H,M,v3.len([T.rel[av*3],T.rel[av*3+1],T.rel[av*3+2]]),v3.len([T.rel[ma*3],T.rel[ma*3+1],T.rel[ma*3+2]]),po),fo=v3.nor(v3.sub(M,K));O.set(q.vers(T.dir[bo],v3.nor(v3.sub(K,H))),bo*4);O.set(q.vers(T.dir[av],fo),av*4);O.set(q.vers(T.dir[av],di?v3.nor([0,1,2].map(i=>R[i]*di[0]+U[i]*di[1]+F[i]*di[2])):fo),ma*4);}
+    this.chaine(z,T);
+    // de quoi poser l'arme dans le monde
+    const s=Math.sin(z.cap),k=Math.cos(z.cap),mo=p=>[p[0]*k+p[2]*s,p[1],-p[0]*s+p[2]*k],W=z.arm;W.p=v3.add(mo(W.o),z.pos);W.R=mo(R);W.U=mo(U);W.F=mo(F);W.r=[0,1,2].flatMap(i=>[W.R[i],W.U[i],-W.F[i]]);}
   // jambes brisées : il se traîne sur les coudes
   ramper(z,T,t){const R=this.t3,O=z.Q,e=T.ech,fi=z.cy*6.283,s1=Math.sin(fi),im=borne(z.vit/.3,0,1),r=z.r,at=z.att>=0?Math.sin(z.att*Math.PI):0,k=Math.pow(z.rampe,1.6),rg=z.regard||[0,0];
     const or=(a,ro,la)=>q.mul(q.axe(0,1,0,la),q.mul(q.axe(1,0,0,a),q.axe(0,1,0,ro))),met=(i,x)=>R.set(x,i*4),g=i=>[R[i*4],R[i*4+1],R[i*4+2],R[i*4+3]],re=i=>[T.rel[i*3],T.rel[i*3+1],T.rel[i*3+2]],a=s1*im;

@@ -8,12 +8,15 @@ export function vague(n,nb=1){const s={gonfle:Math.min(4,n>1?1+(n-2>>1):0),hurle
 export class Survie{
   constructor(j){this.j=j;this.vide();}
   vide(){this.V=null;this.n=0;this.tues=0;this.points=0;this.repos=0;this.serie=0;this.tSerie=0;this.t=0;this.attente=0;this.reste=0;this.gain=null;}
-  get actif(){return this.j.opt.mode==='survie';}
+  get actif(){return this.j.opt.mode!=='mission';}
   debute(){this.vide();this.repos=5;const C=this.j.C.survie;this.j.dit('Tenez bon',C.nom+'. La première vague arrive.',4);}
-  lance(){const j=this.j,V=this.V=vague(++this.n,j.dif.nb);this.tues=0;this.t=0;this.attente=.4;this.partis={gonfle:0,hurleur:0,colosse:0};const s=V.spe;j.dit('Vague '+this.n,s.colosse>1?s.colosse+' colosses arrivent':s.colosse?'Un colosse arrive':this.n===2?'Des gonflés s’en mêlent : gardez vos distances':this.n===3?'Une hurleuse approche : faites-la taire':V.total+' zombies',3.4);j.sons.radio();}
+  // à deux : moitié plus de zombies, et un tiers de plus à la fois
+  lance(){const j=this.j,V=vague(this.n+1,j.dif.nb*(j.hote?1.5:1));if(j.hote)V.ensemble*=1.35;this.attente=.4;this.partis={gonfle:0,hurleur:0,colosse:0};if(j.hote)j.duo.dit({e:'v',n:V.n,t:V.total,c:V.spe.colosse});this.annonce(V);}
+  annonce(V){const j=this.j,s=V.spe;this.V=V;this.n=V.n;this.tues=0;this.t=0;j.dit('Vague '+this.n,s.colosse>1?s.colosse+' colosses arrivent':s.colosse?'Un colosse arrive':this.n===2?'Des gonflés s’en mêlent : gardez vos distances':this.n===3?'Une hurleuse approche : faites-la taire':V.total+' zombies',3.4);j.sons.radio();}
   // une vague repoussée : points, grenades, et les épaves lointaines redeviennent des voitures à faire sauter
-  finie(){const j=this.j,p=50*this.n;this.points+=p;this.V=null;this.repos=PAUSE;j.gren.n=3;j.gren.rech=0;j.expl.repare(j.joueur.pos,j.cam);j.dit('Vague '+this.n+' repoussée','+'+p+' points. Grenades au complet, reprenez votre souffle.',4);}
-  compte(){const j=this.j;for(const z of j.horde.l){if(!z.mort||z.compte)continue;z.compte=1;this.tues++;if(z.S&&this.partis)this.partis[z.genre]++;if(z.seul)continue;this.serie=this.tSerie>0?this.serie+1:1;this.tSerie=LONGUE;const m=this.mult,p=Math.round((POINTS[z.genre||'normal']+(z.parTete?TETE:0))*m);this.points+=p;this.gain={p,m,t:j.t};}}
+  finie(){const j=this.j,p=50*this.n;this.points+=p;const L=j.expl.repare(j.yeux);if(j.hote)j.duo.dit({e:'w',p,r:L});this.repoussee(p);}
+  repoussee(p){const j=this.j;this.V=null;this.repos=PAUSE;j.gren.n=3;j.gren.rech=0;j.duo?.repos();j.dit('Vague '+this.n+' repoussée','+'+p+' points. Grenades au complet, reprenez votre souffle.',4);}
+  compte(){const j=this.j;for(const z of j.horde.l){if(!z.mort||z.compte)continue;z.compte=1;this.tues++;if(z.S&&this.partis)this.partis[z.genre]++;if(z.seul)continue;this.serie=this.tSerie>0?this.serie+1:1;this.tSerie=LONGUE;const m=this.mult,p=Math.round((POINTS[z.genre||'normal']+(z.parTete?TETE:0))*m);this.points+=p;this.gain={p,m,t:j.t};if(z.par===1&&j.duo)j.duo.tues++;}}
   // de ×1 à ×3 : un demi-point de plus tous les quatre morts d'affilée
   get mult(){return Math.min(3,1+(this.serie>>2)*.5);}
   // un zombie de plus, hors de vue, à quelques secondes de marche du joueur
@@ -25,8 +28,8 @@ export class Survie{
     if(!this.V){this.repos-=dt;if(this.repos<=0)this.lance();return;}
     const V=this.V;this.reste=Math.max(0,V.total-this.tues);if(!this.reste){this.finie();return;}
     // de loin, ils pressent le pas ; ceux qui sont trop loin, sans chemin ou bloqués sont retirés ici et remplacés plus près
-    for(let i=H.l.length-1;i>=0;i--){const z=H.l[i];if(z.mort)continue;if(z.loin>13)z.exc=Math.max(z.exc,.25);z.perd=z.loin>5&&z.hurle<0&&(z.vit<.25||z.loin>7&&!W.versJoueur(z.pos[0],z.pos[2]))?(z.perd||0)+dt:0;if(z.loin>50||z.perd>3.5&&(z.perd>9||!W.voit(j.cam,[z.J[9],z.J[10],z.J[11]])))H.l.splice(i,1);}
-    let n=0;for(const z of H.l)if(!z.mort)n++;const cap=Math.round(j.maxZ*1.15),vise=Math.min(cap,Math.round(V.ensemble*Math.sqrt(j.dif.nb)),this.reste);
+    for(let i=H.l.length-1;i>=0;i--){const z=H.l[i];if(z.mort)continue;if(z.but>13)z.exc=Math.max(z.exc,.25);z.perd=z.but>5&&z.hurle<0&&(z.vit<.25||z.but>7&&!W.versJoueur(z.pos[0],z.pos[2]))?(z.perd||0)+dt:0;if(z.but>50||z.perd>3.5&&(z.perd>9||!j.yeux.some(J=>W.voit(J.oeil||j.cam,[z.J[9],z.J[10],z.J[11]]))))H.l.splice(i,1);}
+    let n=0;for(const z of H.l)if(!z.mort)n++;const cap=Math.round(j.hote?Math.min(j.maxZ,j.duo.maxZ)*1.3:j.maxZ*1.15),vise=Math.min(cap,Math.round(V.ensemble*Math.sqrt(j.dif.nb)),this.reste);
     this.attente-=dt;if(j.ruee>0){j.ruee-=dt;this.attente-=dt;}if(this.attente<=0&&n<vise){this.attente=V.delai*hasard(.6,1.4);this.ajoute();}
     // les derniers se pressent : pas de cache-cache en fin de vague
     if(this.reste<=3)for(const z of H.l)if(!z.mort&&!z.S)z.exc=Math.max(z.exc,.5);}
