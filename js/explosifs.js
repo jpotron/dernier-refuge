@@ -5,6 +5,8 @@ const TYPES={berline:{pv:310,R:8.5,deg:420,rj:7,dj:74,ro:5.5,do:400,k:1.5},utili
 export const GRENADE={R:7.5,deg:330,rj:5.2,dj:55,ro:5,do:380,k:1};
 export class Explosifs{
   constructor(j){this.j=j;this.l=[];this.eclats=[];this.monde();}
+  // Survie : les épaves lointaines et hors de vue redeviennent des voitures entières (sauf celles qui brûlaient déjà)
+  repare(p,cam){for(const o of this.l){if(!o.mort||o.t==='bidon'||o.f!==undefined||o.etat&&o.etat.t<12)continue;if(Math.hypot(o.p[0]-p[0],o.p[2]-p[2])<24||this.j.W.voit(cam,[o.p[0],o.p[1]+o.h+.4,o.p[2]]))continue;o.mort=false;o.prevu=0;o.meche=0;o.feu=null;o.pv=o.T.pv;this.pose(o,null);}}
   // un objet par voiture ou tonneau de la carte ; c'est le même tableau que lit le moteur graphique
   monde(){const v=this.j.M.ville;this.l=(v.objets||[]).map((o,i)=>({...o,i,T:TYPES[o.t],c:Math.cos(o.a),s:Math.sin(o.a),etat:null}));for(const o of this.l)v.objets[o.i].etat=null;this.vide();}
   vide(){this.eclats=[];this.file=[];this.att=0;for(const o of this.l){o.pv=o.T.pv*(o.f!==undefined&&o.t!=='bidon'?.6:1);o.meche=0;o.mort=false;o.feu=null;this.pose(o,null);}this.j.W?.remet();}

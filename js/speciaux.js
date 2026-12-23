@@ -33,5 +33,5 @@ export class Speciaux{
   creve(z){if(z.creve)return;z.creve=1;this.file.push({z,t:hasard(.05,.14)});}
   eclate(z){const j=this.j,p=[z.J[6],z.J[7],z.J[8]],o=z.T.t0[2];z.gv=.70;z.nP=4;z.plaies.set([o[0],o[1]-.02,o[2]+.24,.34],0);z.plaies.set([o[0]+.05,o[1]-.16,o[2]+.20,.24],4);z.plaies.set([o[0]-.08,o[1]+.12,o[2]+.18,.20],8);for(const b of[1,2])if(!(z.perdu&b)&&Math.random()<.45){z.perdu|=b;j.horde.moignon(z,b);}j.expl.boum(p,{...VENTRE,z});if(z.pantin)j.horde.corps.souleve(z,[hasard(-1.5,1.5),2.4,hasard(-1.5,1.5)]);}
   // le cri de la hurleuse : tout le monde se réveille, accourt, et d'autres arrivent
-  appel(z){const j=this.j,H=j.horde;H.bruit(z.pos,60);for(const o of H.l)if(!o.mort&&!o.dort&&o!==z&&Math.hypot(o.pos[0]-z.pos[0],o.pos[2]-z.pos[2])<48)o.exc=hasard(4,5.5);j.ruee=Math.max(j.ruee||0,2.5);j.secousse=Math.max(j.secousse,.5*borne(1-z.loin/40,0,1));}
+  appel(z){const j=this.j,H=j.horde;H.bruit(z.pos,60);for(const o of H.l)if(!o.mort&&!o.dort&&o!==z&&!o.S?.roc&&Math.hypot(o.pos[0]-z.pos[0],o.pos[2]-z.pos[2])<48)o.exc=hasard(4,5.5);j.ruee=Math.max(j.ruee||0,2.5);j.secousse=Math.max(j.secousse,.5*borne(1-z.loin/40,0,1));}
 }

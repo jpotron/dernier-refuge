@@ -7,7 +7,8 @@ Jeu de tir réaliste : traverser un lieu envahi de zombies et atteindre un point
 - **Grenades** : trois au plus, une nouvelle toutes les 8 secondes. Garder le bouton appuyé pour voir la courbe et viser, relâcher pour lancer. Elles blessent aussi le joueur s'il est trop près.
 - **Huit zombies différents** : peau, plaies, vêtements, taille et démarche varient. Certains boitent, rampent ou ont perdu un bras ; tirer dans les jambes les fait ramper.
 - **Trois zombies spéciaux** : le *colosse* (très résistant aux balles, craint les explosions, garde toujours l'arrivée), la *hurleuse* (son cri réveille et attire toute la troupe) et le *gonflé* (éclate en mourant ou au contact).
-- **Records** : meilleur temps par carte et par difficulté, affiché dans le menu, avec trois étoiles (arriver, ne pas mourir, aller vite).
+- **Deux modes** : *Mission* (traverser la carte jusqu'à l'arrivée) et *Survie* (des vagues de plus en plus dures sur la même carte, sans arrivée ; des points par zombie, multipliés jusqu'à trois quand on enchaîne ; huit secondes de répit entre deux vagues ; étoiles aux vagues 5, 10 et 15).
+- **Records** : meilleur temps par carte et par difficulté, affiché dans le menu, avec trois étoiles (arriver, ne pas mourir, aller vite) ; en Survie, meilleur nombre de points.
 
 **Jouer : https://jpotron.github.io/dernier-refuge/** · **Application Android : https://github.com/jpotron/dernier-refuge/releases/latest**
 
@@ -28,6 +29,7 @@ Le moteur est maison (WebGL2, sans bibliothèque). Ce qui coûte cher est calcul
 | `js/monde.js`, `bvh.js` | collisions, balles, chemin des zombies |
 | `js/horde.js`, `perso.js` | comportement, animation et chute des zombies |
 | `js/speciaux.js` | zombies spéciaux : réglages, moment d'arrivée, cri, éclatement |
+| `js/survie.js` | mode Survie : composition des vagues, points, arrivée des zombies autour du joueur |
 | `js/records.js` | meilleurs temps et étoiles, gardés dans le téléphone |
 | `js/grenades.js` | visée, vol et rebonds des grenades |
 | `js/explosifs.js` | ce qui explose (résistance, souffle, réactions en chaîne) et souffle commun à toutes les explosions |
@@ -44,7 +46,7 @@ Le moteur est maison (WebGL2, sans bibliothèque). Ce qui coûte cher est calcul
 - Après chaque calcul d'une carte : `node outils/objets.js ville|port|vallee`, qui repère les voitures et tonneaux à faire exploser. Pour en ajouter un type : `W.marque(…)` dans la géométrie et une ligne dans `TYPES` de `js/explosifs.js`.
 - Géométrie : `outils/ville.js`, `outils/port.js` et `outils/vallee.js` (pièces communes dans `briques.js`). Une nouvelle carte = un fichier de géométrie, une entrée dans `js/cartes.js`, une vignette `icones/carte-….webp` et un bouton dans `index.html`.
 - Textures : `textures.py` ; zombies : `zombie.py -- <tmp> z1` (de `z1` à `z11`, les trois derniers étant les spéciaux ; 2 min ; ajouter `maille` pour ne refaire que la forme) puis `zombie_peau.py -- <tmp> z1`, et copier bin, json et webp dans `assets/morts/` ; armes : `arme.py` (`… <assets> <tmp> arme`, `pistolet` ou `grenade`, donne `mitrailleuse.*`, `pistolet9.*`, `grenade.*`) ; mouvements : `animations.js` ; enseignes, calques, flammes : `atelier.html` avec `node serveur.js --atelier`.
-- Essais sans jouer : ouvrir `/?test` (ou `/?test&carte=port`, `vallee`), puis dans la console `await import('/outils/essai.js')` : `E.partie()` (pilote automatique), `E.planche()` (captures), `E.gpu()` (temps graphique). `outils/bilan.js` : parties complètes, avec l'origine des dégâts reçus. `outils/film.js` : suite d'images d'une action ; `outils/vues.js` : zombies placés devant la caméra.
+- Essais sans jouer : ouvrir `/?test` (ou `/?test&carte=port`, `vallee`), puis dans la console `await import('/outils/essai.js')` : `E.partie()` (pilote automatique), `E.planche()` (captures), `E.gpu()` (temps graphique). `outils/bilan.js` : parties complètes, avec l'origine des dégâts reçus ; `survie(['mitrailleuse'])` joue la Survie jusqu'à la mort du pilote (ajouter `&mode=survie` à l'adresse). `outils/film.js` : suite d'images d'une action ; `outils/vues.js` : zombies placés devant la caméra.
 - Ciel : `images.py … ciel` attend `belfast_sunset_puresky.hdr` (Poly Haven) dans <tmp>.
 - Mise en ligne : commit puis `git push` ; le site et l'application se mettent à jour seuls. Application : voir `app-android/LISEZMOI.md`.
 - Changer `VERSION` dans `sw.js` quand `assets/` change. Si le format d'un fichier change, lui donner aussi un nouveau nom : les téléphones gardent l'ancien en mémoire.
