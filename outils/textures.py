@@ -1,5 +1,5 @@
 # Matériaux de la ville (1024², répétables) : photos Poly Haven CC0 + usure calculée.
-# usage : blender -b --python textures.py -- <src textures> <sortie> [couches séparées par des virgules : 0 à 15, herbe, sousbois, rocaille]
+# usage : blender -b --python textures.py -- <src textures> <sortie> [couches séparées par des virgules : 0 à 15, herbe, sousbois, rocaille, lino, carreau, plafond, murh, email]
 import bpy, sys, os, time
 import numpy as np
 A = sys.argv[sys.argv.index('--') + 1:]; SRC, OUT = A[:2]; SEL = A[2].split(',') if len(A) > 2 else None
@@ -162,7 +162,48 @@ def rocaille():    # paroi : bancs de roche érodés, fissures, lichen et mousse
     banc = np.abs(((wy * 9 + st * 2.2) % 1) - .5) * 2; h = st * 1.7 + r1 * .55 + r2 * .30 + r3 * .13 + ss(.0, .35, banc) * .35; fi = np.maximum(ss(.965, .995, r1), ss(.955, .99, r2) * .7) * ss(.35, .6, big)
     cr = ss(.55, 1.5, h - .55); alb = mix(C(.118, .112, .102), C(.225, .212, .188), cr) * (.55 + .45 * g[..., None]) * (.72 + .28 * g2[..., None]) * (.75 + .5 * fbm(9, 258)[..., None]); li = ss(.60, .72, fbm(14, 259)) * cr; alb = mix(alb, C(.30, .29, .24) * (.7 + .3 * g[..., None]), li * .45)
     m = ss(.50, .66, fbm(5, 260) * .7 + (1 - cr) * .30); alb = mix(alb, C(.052, .058, .026) * (.45 + .7 * g[..., None]), m * .75); alb = mix(alb, C(.018, .017, .016), fi * .85); return alb * .82, norm(h * 4.2 - fi * 1.6 + g * .3, 1.6), .86 - .10 * cr
-EXTRA = dict(herbe=herbe, sousbois=sousbois, rocaille=rocaille)
+# matières de l'hôpital (carreaux de 30 cm sur 3 m, faïence de 12,5 cm sur 2 m, dalles de 60 cm sur 2,4 m, mur de 3 m de haut)
+def cases(n, s, w=.0): # joints d'un carrelage n x n, et un tirage au hasard par carreau
+    u = xx * n; v = yy * n; j = np.minimum(np.abs((u + .5) % 1 - .5), np.abs((v + .5) % 1 - .5)) + w; i = (np.floor(v).astype(int) % n, np.floor(u).astype(int) % n); g = np.random.default_rng(s); return j, g.random((n, n))[i], g.random((n, n))[i], (np.floor(u) + np.floor(v)) % 2, u % 1, v % 1
+def lino():     # sol plastique en dalles : traces de roues, crasse, quelques dalles arrachées
+    j, i1, i2, dam, fu, fv = cases(10, 301, (fbm(60, 302, 2) - .5) * .02); jo = ss(.020, .008, j); big = fbm(3, 303); mid = fbm(9, 304); g = grain('coast_sand_01', 6); mo = val(220, 305) * .5 + val(130, 306) * .5
+    alb = mix(C(.255, .262, .235), C(.150, .178, .160), dam * .85) * (.86 + .22 * i1[..., None]) * (.82 + .32 * mo[..., None]) * (.90 + .10 * g[..., None])
+    tr = np.zeros((N, N), np.float32)
+    for k in range(5): c = (xx * (1 if k % 2 else 0) + yy * (0 if k % 2 else 1) + (fbm(2 + k % 3, 310 + k, 3) - .5) * .30 + k * .21) % 1; tr = np.maximum(tr, ss(.0045, .0015, np.abs(c - .5)) * ss(.42, .60, fbm(5, 330 + k)))
+    alb = mix(alb, C(.035, .034, .032), tr * .65); sal = ss(.42, .78, big * .6 + mid * .4); alb = mix(alb, C(.070, .060, .044), sal * .62); alb = mix(alb, C(.030, .027, .022), jo * .85)
+    arr = (i2 > .955) & (j > .03 + (fbm(24, 340, 4) - .5) * .14); alb = mix(alb, C(.125, .115, .100) * (.55 + .6 * g[..., None]), arr * 1.); f1, f2, idc = voro(60, 341); ec = ss(.16, .08, f1) * (idc > .93); alb = mix(alb, C(.20, .19, .17), ec * .8)
+    ro = np.clip(.30 + .42 * sal + .10 * mid + .25 * jo, .1, 1); ro = np.where(arr, .92, ro); return alb, norm(-jo * .9 - arr * 1.6 + mo * .06 + i1 * .12, 1.2), ro
+def carreau():  # faïence blanche : joints noirs, coulures de rouille, carreaux cassés ou tombés
+    j, i1, i2, _, fu, fv = cases(16, 351); jo = ss(.050, .022, j); big = fbm(3, 352); mid = fbm(11, 353); g = grain('coast_sand_01', 9); g3 = grain('rocky_terrain_02', 14)
+    alb = C(.56, .575, .545) * (.90 + .13 * i1[..., None]) * (.95 + .05 * g[..., None]); cou = fbm(30, 354, 4, 3); s = ss(.44, .84, cou * .62 + fbm(4, 355) * .44); alb = mix(alb, C(.115, .085, .048), s * .62); alb = mix(alb, C(.30, .29, .24), ss(.5, .8, mid) * .35)
+    ch = (i2 > .965) | ((i2 > .93) & (fu + fv < .75 + (fbm(40, 356, 3) - .5) * .8)); f1, f2, _ = voro(3, 357, xx + (fbm(8, 358) - .5) * .10, yy + (fbm(8, 359) - .5) * .10); cr = ss(.010, .003, f2 - f1) * ss(.48, .58, fbm(3, 360)) * (1 - ch); alb = mix(alb, C(.045, .040, .034), np.maximum(jo * .85, cr * .9))
+    alb = mix(alb, C(.21, .195, .17) * (.45 + .6 * g3[..., None]), ch * 1.); ro = np.clip(.10 + .45 * s + .5 * jo, .06, 1); ro = np.where(ch, .93, ro); bomb = ss(.0, .16, j)
+    return alb, norm(bomb * .9 - ch * 1.8 + ch * g3 * .5 - cr + (i1 - .5) * .10, 1.2), ro
+def plafond():  # faux plafond : dalles minérales piquetées, ossature métallique, auréoles d'humidité
+    n = 4; j, i1, i2, _, fu, fv = cases(n, 371); tt = ss(.024, .019, j); omb = ss(.050, .024, j) * (1 - tt); f1, _, idc = voro(120, 372); pic = ss(.30, .14, f1) * (idc > .35); big = fbm(3, 373); g = grain('coast_sand_01', 8)
+    alb = C(.46, .455, .43) * (.88 + .14 * i1[..., None]) * (.90 + .10 * g[..., None]) * (.78 + .36 * big[..., None]); alb = mix(alb, C(.16, .155, .145), pic * .75); h = fbm(5, 374, 6); au = ss(.56, .63, h); bo = ss(.545, .565, h) * ss(.60, .575, h); alb = mix(alb, alb * np.array([.62, .46, .28]), au * .85); alb = mix(alb, C(.105, .065, .030), bo * .8)
+    mo = ss(.60, .78, fbm(9, 375, 6)) * au; alb = mix(alb, C(.030, .034, .024), mo * .85); alb = mix(alb, C(.02, .02, .02), omb * .55); alb = mix(alb, C(.42, .42, .41) * (.7 + .4 * g[..., None]), tt)
+    return alb, norm(tt * 1.5 - pic * .35 - omb * .6 + (i1 - .5) * .2, 1.2), np.where(tt > .5, .45, .92)
+def murh():     # mur d'hôpital sur 3 m : plinthe, bas vert d'eau, lisse de protection, haut crème ; écaillé, griffé, humide
+    v = yy * 3; g = grain('coast_sand_01', 12); g3 = grain('rocky_terrain_02', 16); big = fbm(3, 381); mid = fbm(10, 382); on = (fbm(8, 383, 2) - .5) * .004
+    pl = v < .10; li = (v > 1.06 + on) & (v < 1.20 + on); bas = (v < 1.06 + on)
+    alb = np.where(bas[..., None], np.array([.150, .262, .232]), np.array([.445, .430, .365])).astype(np.float32) * (.88 + .12 * g[..., None]) * (.80 + .36 * big[..., None])
+    cou = fbm(28, 384, 4, 2); s = ss(.46, .84, cou * .60 + fbm(4, 385) * .44) * ss(-.2, 1.2, v / 3 + .15); alb = mix(alb, C(.105, .086, .055), s * .62)
+    hu = ss(.55, .05, v + (mid - .5) * .9); alb = mix(alb, C(.045, .046, .032), hu * .60)            # humidité au ras du sol
+    e = fbm(5, 386, 6) * .7 + fbm(24, 387, 3) * .3; dec = ss(.575, .585, e); bd = ss(.555, .575, e) * (1 - dec); alb = mix(alb, C(.37, .355, .325) * (.62 + .45 * g3[..., None]) * (.8 + .3 * mid[..., None]), dec); alb = mix(alb, alb * 1.25, bd * .5)
+    gr = np.zeros((N, N), np.float32)
+    for k in range(9): y0 = .55 + .085 * k + (k * .37 % 1) * .06; gr = np.maximum(gr, ss(.0055, .0015, np.abs(v - y0 - (fbm(3, 390 + k, 3) - .5) * .10)) * ss(.55, .64, fbm(6, 400 + k)))   # coups de brancard
+    alb = mix(alb, C(.36, .35, .32), gr * .55); a, b, _ = voro(3, 410, xx + (fbm(9, 411) - .5) * .12, yy + (fbm(9, 412) - .5) * .12); cr = ss(.010, .003, b - a) * ss(.50, .60, fbm(3, 413)); alb = mix(alb, C(.045, .040, .034), cr * .85)
+    lb = C(.215, .150, .095) * (.70 + .5 * fbm(4, 414, 4, 60)[..., None]); alb = mix(alb, lb, li * 1.); bord = ss(.012, .0, np.minimum(np.abs(v - 1.06 - on), np.abs(v - 1.20 - on))); alb = mix(alb, C(.03, .025, .02), bord * .8); alb = mix(alb, C(.045, .047, .046) * (.7 + .6 * mid[..., None]), pl * 1.); alb = mix(alb, C(.015, .015, .014), ss(.012, .0, np.abs(v - .10)) * .8)
+    h = li * 2.6 + pl * 1.6 - dec * (1 - li) * .8 - cr * 1.2 - gr * .4 + g * .16 + g3 * dec * .35; ro = np.where(li, .48, np.where(pl, .55, .46 + .28 * s + .3 * hu)); ro = np.where(dec > .5, .92, ro); return alb, norm(h, 1.2), np.clip(ro, .2, 1)
+def email():    # tôle émaillée (à teinter) : éraflures, traces de mains, éclats, à peine de rouille
+    g = grain('coast_sand_01', 10); big = fbm(3, 421); mid = fbm(12, 422); alb = C(.46, .46, .455) * (.95 + .05 * g[..., None]) * (.84 + .28 * big[..., None])
+    cou = fbm(26, 423, 4, 3); s = ss(.50, .86, cou * .60 + fbm(4, 424) * .44); alb = mix(alb, C(.16, .135, .10), s * .50); alb = mix(alb, C(.24, .22, .19), ss(.54, .78, mid) * .30)
+    e = fbm(20, 425, 5) * .6 + fbm(5, 426) * .4; ec = ss(.640, .652, e); bo = ss(.612, .640, e) * (1 - ec); alb = mix(alb, C(.115, .062, .034) * (.5 + .5 * g[..., None]), ec); alb = mix(alb, C(.24, .17, .11), bo * .5)
+    gr = np.zeros((N, N), np.float32)
+    for k in range(12): c = (xx * np.cos(k * 1.3).round() + yy * np.sin(k * 1.3).round() + (fbm(3, 430 + k, 3) - .5) * .22 + k * .083) % 1; gr = np.maximum(gr, ss(.0022, .0006, np.abs(c - .5)) * ss(.54, .66, fbm(7, 450 + k)))
+    alb = mix(alb, C(.20, .19, .18), gr * .6); return alb, norm(-ec * .8 - gr * .3 + fbm(3, 470, 3) * 3.0, 1.0), np.clip(.30 + .30 * s + .5 * ec + .12 * mid, .1, 1)
+EXTRA = dict(email=email, lino=lino, carreau=carreau, plafond=plafond, murh=murh, herbe=herbe, sousbois=sousbois, rocaille=rocaille)
 L = [asphalte, trottoir, pierre, brique, beton, ardoise, bois, metal, gravats, terre, rideau, crepi, fenetres, interieur, None, tissu]
 for i, f in enumerate(L):
     if f is None or (SEL and str(i) not in SEL): continue

@@ -9,7 +9,7 @@ const PERTE=new Uint8Array(NB);PERTE[AL]=PERTE[ML]=1;PERTE[AR]=PERTE[MR]=2;PERTE
 // matrice 3×4 : rotation (quaternion) et échelle autour du point de repos h, amené en (px,py,pz)
 function matrice(os,m,x,y,w,k,E,px,py,pz,h){const a=E*(1-2*(y*y+w*w)),b=E*2*(x*y-w*k),d=E*2*(x*w+y*k),f=E*2*(x*y+w*k),g=E*(1-2*(x*x+w*w)),l=E*2*(y*w-x*k),n=E*2*(x*w-y*k),u=E*2*(y*w+x*k),v=E*(1-2*(x*x+y*y));os[m]=a;os[m+1]=b;os[m+2]=d;os[m+3]=px-a*h[0]-b*h[1]-d*h[2];os[m+4]=f;os[m+5]=g;os[m+6]=l;os[m+7]=py-f*h[0]-g*h[1]-l*h[2];os[m+8]=n;os[m+9]=u;os[m+10]=v;os[m+11]=pz-n*h[0]-u*h[1]-v*h[2];}
 // tenue de l'arme vue de l'extérieur : ref, point de l'arme posé sur le corps ; d et g, poignets droit et gauche ; dd et dg, sens des mains (droite, haut, avant)
-const TENUE={mitrailleuse:{ref:[.115,-.15,.01],d:[.115,-.265,-.215],g:[.090,-.255,-.600],dd:[-.15,.25,1],dg:[.35,.35,1]},pistolet:{ref:[.060,-.150,-.345],d:[.075,-.185,-.275],g:[.030,-.215,-.300],dd:[-.10,.15,1],dg:[.45,.25,1]}};
+const TENUE={mitrailleuse:{ref:[.115,-.15,.01],d:[.115,-.265,-.215],g:[.090,-.255,-.600],dd:[-.15,.25,1],dg:[.35,.35,1]},pistolet:{ref:[.060,-.150,-.345],d:[.075,-.185,-.275],g:[.030,-.215,-.300],dd:[-.10,.15,1],dg:[.45,.25,1]},fusil:{ref:[.105,-.150,-.002],d:[.105,-.245,-.200],g:[.082,-.222,-.603],dd:[-.15,.25,1],dg:[.35,.35,1]}};
 export class Corps{
   constructor(M){this.A=M.anim;this.clips={};for(const c of this.A.clips)this.clips[c.nom]=c;const R=this.A.repos;
     this.gabarit=z=>{const t=z.tetes,d=(i,j)=>v3.nor(v3.sub(t[j],t[i])),s=(i,j)=>v3.nor(v3.sub(R[j],R[i])),C=new Float32Array(NB*4);for(let i=0;i<NB;i++)C[i*4+3]=1;const m=(i,j)=>C.set(q.vers(d(i,j),s(i,j)),i*4);m(BL,AL);m(AL,ML);C.copyWithin(ML*4,AL*4,AL*4+4);m(BR,AR);m(AR,MR);C.copyWithin(MR*4,AR*4,AR*4+4);m(CuL,JL);m(JL,PL);m(CuR,JR);m(JR,PR);
@@ -83,7 +83,7 @@ export class Corps{
     for(let i=0;i<NB;i++){const o=i*4;if(!i){A[0]=A[1]=A[2]=0;A[3]=1;continue;}const p=PAR[i]*4;if(add[i])qm(A,o,A,p,add[i],0);else{A[o]=A[p];A[o+1]=A[p+1];A[o+2]=A[p+2];A[o+3]=A[p+3];}if(i<CuL)qm(O,o,A,o,O.slice(o,o+4),0);}
     z.P[0]=T.t[0][0]+Q[88]*T.h*.6;z.P[1]=T.t[0][1]+Q[89]*T.h;z.P[2]=T.t[0][2]+Q[90]*T.h*.6;z.go=.09;this.chaine(z,T);
     // l'arme : crosse à l'épaule, ou pistolet à bout de bras ; repère de l'arme : x à droite, y en haut, -z vers l'avant
-    const a=-z.off,ch=z.charge||0,ta=z.tang-ch*.12,F=[Math.sin(a)*Math.cos(ta),Math.sin(ta),Math.cos(a)*Math.cos(ta)],R=[-Math.cos(a),0,Math.sin(a)],U=v3.cross(R,F),pt=i=>[z.P[i*3],z.P[i*3+1],z.P[i*3+2]],HL=pt(BL),HR=pt(BR),re=TENUE[pi?'pistolet':'mitrailleuse'],r=z.recul||0;
+    const a=-z.off,ch=z.charge||0,ta=z.tang-ch*.12,F=[Math.sin(a)*Math.cos(ta),Math.sin(ta),Math.cos(a)*Math.cos(ta)],R=[-Math.cos(a),0,Math.sin(a)],U=v3.cross(R,F),pt=i=>[z.P[i*3],z.P[i*3+1],z.P[i*3+2]],HL=pt(BL),HR=pt(BR),re=TENUE[z.arme]||TENUE.mitrailleuse,r=z.recul||0;
     const B=pi?v3.add(v3.mul(v3.add(HL,HR),.5),v3.add(v3.mul(F,.47-.05*r-.12*ch),v3.mul(U,.10+.02*r))):v3.add(HR,v3.add(v3.mul(F,.05-.035*r),v3.add(v3.mul(R,-.055),v3.mul(U,.035-.05*ch))));
     const lieu=w=>[0,1,2].map(i=>B[i]+R[i]*(w[0]-re.ref[0])+U[i]*(w[1]-re.ref[1])-F[i]*(w[2]-re.ref[2]));z.arm={o:lieu([0,0,0]),R,U,F};
     let G=lieu(re.g);if(ch>0){const h=v3.add(pt(PE),[.16,.10,.16]);G=v3.add(v3.mul(G,1-ch),v3.mul(h,ch));}

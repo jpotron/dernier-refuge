@@ -62,16 +62,17 @@ export class Horde{
   // la chute, la même sur les deux téléphones ; z.par : qui l'a tué (0 l'hôte ou le joueur seul, 1 l'invité, -1 personne)
   abat(z,imp,os,v){const S=z.S;z.mort=true;z.tm=0;if(z.hurle>=0)this.tait(z);this.corps.tombe(z,imp,os,v);if(S?.creve)this.j.spe.creve(z);if(S?.roc){this.j.sons.tombeLourd(z.pos);this.j.st.colosses=(this.j.st.colosses||0)+1;}else this.j.sons.chute(z.pos);if(this.j.hote)this.j.duo.mort(z,imp,os,v);}
   // rayon o,d contre les corps debout : renvoie {z,t,os,k}
-  touche(o,d,max,marge=0){let b=null;for(const z of this.l){if(z.mort&&(!z.pantin||z.pantin.t>.6))continue;const cx=z.J[OS.S2*3]-o[0],cy=z.J[OS.S2*3+1]-o[1],cz=z.J[OS.S2*3+2]-o[2],pr=cx*d[0]+cy*d[1]+cz*d[2];if(pr<-1||pr-1.3>max)continue;const S=z.S,gb=S?.gab,la=S?S.portee*S.portee:1.7;if(cx*cx+cy*cy+cz*cz-pr*pr>la)continue;
+  touche(o,d,max,marge=0,sauf=null){let b=null;for(const z of this.l){if(z===sauf||z.mort&&(!z.pantin||z.pantin.t>.6))continue;const cx=z.J[OS.S2*3]-o[0],cy=z.J[OS.S2*3+1]-o[1],cz=z.J[OS.S2*3+2]-o[2],pr=cx*d[0]+cy*d[1]+cz*d[2];if(pr<-1||pr-1.3>max)continue;const S=z.S,gb=S?.gab,la=S?S.portee*S.portee:1.7;if(cx*cx+cy*cy+cz*cz-pr*pr>la)continue;
       const te=this.corps.tete(z),r=.135*(gb?gb[6]:1)+marge,ex=te[0]-o[0],ey=te[1]-o[1],ez=te[2]-o[2],p=ex*d[0]+ey*d[1]+ez*d[2],q=ex*ex+ey*ey+ez*ez-p*p;if(q<r*r&&p>0){const t=p-Math.sqrt(r*r-q);if(t<max&&(!b||t<b.t))b={z,t,os:OS.TE,k:4.2,tete:true};}
       for(let n=0;n<CAPS.length;n++){const [a,e,r0,k,os,bit]=CAPS[n],ra=gb?r0*gb[GAB[n]]:r0;if(z.perdu&bit)continue;const J=z.J,ax=J[a*3],ay=J[a*3+1],az=J[a*3+2],t=capsule(o,d,ax,ay,az,J[e*3],J[e*3+1],J[e*3+2],ra+marge);if(t>0&&t<max&&(!b||t<b.t))b={z,t,os,k};}}return b;}
   // une balle : la trace qu'elle laisse
-  impact(h,p,d,deg){const z=h.z,r=this.corps.auRepos(z,h.os,v3.add(p,v3.mul(d,.03))),i=(z.nP++%6)*4;z.plaies.set([r[0],r[1],r[2],h.tete?.055:.05+Math.random()*.03],i);this.j.effets.sang(p,d,h.tete);this.corps.choque(z,p,d,deg/29*(z.S?.roc?.2:1),h.tete);z.touche=this.j.t;}
+  impact(h,p,d,deg){const z=h.z,r=this.corps.auRepos(z,h.os,v3.add(p,v3.mul(d,.03))),i=(z.nP++%6)*4;z.plaies.set([r[0],r[1],r[2],h.tete?.055:.05+Math.random()*.03],i);this.j.effets.sang(p,d,h.tete);this.corps.choque(z,p,d,Math.min(deg,70)/29*(z.S?.roc?.2:1),h.tete);z.touche=this.j.t;}
   // puis ce qu'elle fait ; à deux, c'est l'hôte qui décide
-  frappe(h,o,d,deg,par=0){const z=h.z,p=[o[0]+d[0]*h.t,o[1]+d[1]*h.t,o[2]+d[2]*h.t];this.impact(h,p,d,deg);if(z.mort)return{mort:false};if(this.j.invite){if(!z.S?.roc){z.choc=.42;z.chocT=h.tete;}this.j.duo.touche(h,p,d,deg);return{mort:false,tete:h.tete};}
-    const S=z.S,q=S?h.k*(h.tete?S.tete:S.corps):h.k;z.vie-=deg*q;if(z.dort){z.dort=false;}if(!S?.roc){z.choc=.42;z.chocT=h.tete;}const f=1.5/(1+z.vit*.3)/z.ma;z.recul[0]+=d[0]*f;z.recul[1]+=d[2]*f;
+  // po : poussée (1 pour une balle, davantage pour une gerbe de plombs)
+  frappe(h,o,d,deg,par=0,po=1){const z=h.z,p=[o[0]+d[0]*h.t,o[1]+d[1]*h.t,o[2]+d[2]*h.t];this.impact(h,p,d,deg);if(z.mort)return{mort:false};if(this.j.invite){if(!z.S?.roc){z.choc=.42;z.chocT=h.tete;}this.j.duo.touche(h,p,d,deg,po);return{mort:false,tete:h.tete};}
+    const S=z.S,q=S?h.k*(h.tete?S.tete:S.corps):h.k;z.vie-=deg*q;if(z.dort){z.dort=false;}if(!S?.roc){z.choc=.42;z.chocT=h.tete;}const f=1.5*po/(1+z.vit*.3)/z.ma;z.recul[0]+=d[0]*f;z.recul[1]+=d[2]*f;
     if(h.os===OS.CuL||h.os===OS.CuR||h.os===OS.JL||h.os===OS.JR){z.jam+=deg*h.k;if(z.jam>40&&z.vie>0)this.aTerre(z);}
-    if(z.vie<=0){z.parTete=h.tete;z.par=par;this.meurt(z,[d[0]*(h.tete?5.2:4.2),d[1]*3+(h.tete?1.2:.5),d[2]*(h.tete?5.2:4.2)],h.os,.6);return{mort:true,tete:h.tete};}return{mort:false,tete:h.tete};}
+    if(z.vie<=0){z.parTete=h.tete;z.par=par;const e=(h.tete?5.2:4.2)*(.75+.25*po);this.meurt(z,[d[0]*e,d[1]*3+(h.tete?1.2:.5)+(po-1)*.3,d[2]*e],h.os,.6);return{mort:true,tete:h.tete};}return{mort:false,tete:h.tete};}
   // explosion en p : dégâts selon la distance si rien ne protège, corps projetés, membres arrachés tout près
   souffle(p,R,deg,sauf,par=0){const o=[p[0],p[1]+.25,p[2]],W=this.W;let tues=0,touches=0;for(const z of this.l){const J=z.J,c=[J[6],J[7],J[8]],e=v3.sub(c,o),d=v3.len(e);if(d>R||z.fond>0||z===sauf||this.j.invite&&!z.mort)continue;const k=1-d/R;
       if(d>.7&&!W.voit(o,c)&&!W.voit(o,this.corps.tete(z)))continue;const u=v3.nor([e[0],Math.max(e[1],0)+.30+.25*k,e[2]]),vi=2+10*k,arr=q=>{if(d<R*.42)for(const b of[1,2,4,8])if(!(z.perdu&b)&&Math.random()<q){z.perdu|=b;this.moignon(z,b);}};

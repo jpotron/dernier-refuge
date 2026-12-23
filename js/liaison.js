@@ -1,6 +1,6 @@
 // Liaison directe entre deux téléphones sur le même Wi-Fi (WebRTC), sans aucun serveur : chacun montre un QR code à l'autre.
 // Un code ne contient que l'indispensable (adresse sur le Wi-Fi, empreinte, mot de passe de liaison) : il tient dans un petit QR code.
-export const VERSION=1;
+export const VERSION=2;
 const LIEN='https://jpotron.github.io/dernier-refuge/#duo=';
 const b64=o=>btoa(String.fromCharCode(...o)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,''),oct=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 const B='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';

@@ -1,12 +1,12 @@
 // Programmes graphiques. Tout sort déjà converti pour l'écran (une seule passe pleine résolution : économe sur téléphone).
 const T='#version 300 es\nprecision highp float;precision highp int;precision highp sampler2DArray;precision highp sampler2DShadow;\n';
-const COM=`uniform vec3 uCam,uSol,uSolC;uniform vec3 uBrA,uBrS;uniform float uDens,uExpo,uTemps;uniform samplerCube uEnv;uniform vec4 uEcl,uFeu;uniform vec4 uLampe;uniform float uCielK;
+const COM=`uniform vec3 uCam,uSol,uSolC;uniform vec3 uBrA,uBrS;uniform float uDens,uExpo,uTemps;uniform samplerCube uEnv;uniform vec4 uEcl,uFeu;uniform vec3 uFeuC;uniform vec4 uLampe;uniform float uCielK;
 vec3 envL(vec3 d,float l){vec3 c=textureLod(uEnv,d,l).rgb;return c*c*uCielK;}
 vec3 teinteBrume(vec3 V){float s=max(dot(V,uSol),0.),h=max(dot(normalize(V.xz+1e-5),normalize(uSol.xz)),0.);return (uBrA+uBrS*(.46*pow(s,5.)+.24*h*h*h+.35*pow(s,40.)))*inversesqrt(uExpo);}
 vec3 brume(vec3 c,vec3 V,float d,float y){float f=1.-exp(-d*uDens*mix(1.25,.7,clamp(y*.06,0.,1.)));return mix(c,teinteBrume(V),f);}
 vec3 sortie(vec3 c){c*=uExpo;c=(c*(2.51*c+.03))/(c*(2.43*c+.59)+.14);return pow(clamp(c,0.,1.),vec3(.4545));}
 vec3 lampes(vec3 p,vec3 N,vec3 V,float d){vec3 l=uEcl.xyz-p;float q=dot(l,l);vec3 r=vec3(1.,.62,.28)*uEcl.w*(.25+.75*max(dot(N,l)*inversesqrt(q),0.))/(1.+q*.22);
- l=uFeu.xyz-p;q=dot(l,l);r+=vec3(1.,.42,.12)*uFeu.w*max(dot(N,l)*inversesqrt(q),0.)/(1.+q);
+ l=uFeu.xyz-p;q=dot(l,l);r+=uFeuC*uFeu.w*max(dot(N,l)*inversesqrt(q),0.)/(1.+q);
  float c=dot(V,uLampe.xyz);r+=vec3(.95,.97,1.)*uLampe.w*smoothstep(.885,.985,c)*(.15+.85*max(-dot(N,V),0.))/(1.7+d*d*.013);return r;}
 float eclat(vec3 N,vec3 V,vec3 L,float ro){vec3 H=normalize(L-V);float a=ro*ro+.002,n=max(dot(N,H),0.),k=n*n*(a*a-1.)+1.;return a*a/(3.14159*k*k)*.25/max(.12,dot(L,H)*dot(L,H)*(ro+.5));}
 `;

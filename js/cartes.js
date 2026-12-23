@@ -34,5 +34,19 @@ export const CARTES={
     zombies:[[7,-1.6,1],[14.5,4.6,1],[22,1.8,0,1],[30.5,7,1],[40,-2.2,0],[50,6.6,1],[62.5,-1.4,1],[66,8,0,1],[78.5,-5.4,1],[85,-13,0],[88,-27,1],[95,-37,0,1],[106.4,-37.4,1],[110.5,-46,1],[91,-52,0],[91.4,-66,1],[93.2,-85,0,1],[80.2,-106,1],[84.6,-124,0],[74,-138.6,1],[57,-138.8,1],[49,-136,0,1],[39.4,-146,1],[33,-139.4,0],[22,-136.6,1],[14.6,-141.2,0,1]],
     menu:{cam:[16.5,1.6,.9],cap:PI/2-.10,z:[[24,1.9,-1.6],[27.4,-3.2,-1.3],[31.6,1,-1.8],[37,-1.6,-1.5],[42.5,2.6,-1.4]]},
     panaches:[[104,2,1.4],[69,-3,.7],[25,6,.6]],
-    lum:{brA:[.36,.39,.42],brS:[.46,.33,.19],dens:.0150,nuA:[.62,.66,.70],nuB:[1.7,1.35,.95],nuS:[.34,.37,.41],nuF:.30,toits:[1,1],rayons:.20,rayC:[1,.88,.68],hauts:[1.02,1,.97],mouil:.18,propre:.92,sol:[.10,.10,.08],fum:.8},expo:[.62,.98,2.2],torche:[.25,2.3]}};
+    lum:{brA:[.36,.39,.42],brS:[.46,.33,.19],dens:.0150,nuA:[.62,.66,.70],nuB:[1.7,1.35,.95],nuS:[.34,.37,.41],nuF:.30,toits:[1,1],rayons:.20,rayC:[1,.88,.68],hauts:[1.02,1,.97],mouil:.18,propre:.92,sol:[.10,.10,.08],fum:.8},expo:[.62,.98,2.2],torche:[.25,2.3]},
+  hopital:{nom:'L’hôpital',lieu:'En intérieur, à la lampe torche',f:{json:'hopital.json',obj:'hopital-objets.json',bin:'hopital.bin',monde:'hopital-monde.bin',lum:'hopital-lumiere',sol:'hopital-soleil',ciel:'hopital-ciel'},
+    couches:{1:'lino',2:'carreau',3:'email',5:'plafond',11:'murh',14:'enseignes-hopital'},
+    accroche:'L’hôpital n’a plus de courant. Traversez-le à la lampe torche : un convoi attend derrière les urgences.',charge:'Mise en place de l’hôpital…',
+    depart:[-9,0,PI/2],p:[-4,-59],seuil:-40,but:[-14,-59],fin:[-3,-59],
+    etapes:[[-9,0,PI/2,'Hall d’accueil'],[31,4.6,PI/2,'Salle d’attente'],[66,-11,0,'Service de médecine'],[60,-46.6,0,'Bloc opératoire'],[48.6,-59,-PI/2,'Les urgences']],
+    debut:['Rejoignez le convoi','Suivez les flèches vertes. Les bouteilles d’oxygène explosent.'],derniere:'La cour est au bout. Courez !',but_nom:'convoi',portail:['Les soldats ouvrent la grille…','Tenez bon jusqu’à l’ouverture !'],ouvert:['La grille est ouverte','Montez dans le convoi !'],gagne:'Le convoi s’éloigne, tous phares éteints, et l’hôpital disparaît dans la nuit. Vous avez survécu.',
+    chrono:210,survie:{x:36,z:-59.4,l:-PI/2,nom:'Les urgences'},alarme:{etape:2,dans:12,avant:6,p:[71,2,-22.5],titre:'L’alarme incendie se déclenche !'},
+    zombies:[[5,-1.6,1],[11,1.6,0,1],[19,-.6,1],[22.4,-4.6,1],[30.4,.4,0],[30.6,8.6,1],[37.4,3.9,0,1],[42.4,10,1],[47,5,1],[52.6,-4.6,0,1],[55,.2,1],[60.2,-7,0],[54.6,-12.6,1],[67,-17,1],[74.6,-16.4,0,1],[68,-24.4,1],[75,-31,1],[67,-34,0,1],[60.2,-38,1],[63.6,-46.4,0,1],[57,-55.6,1],[64.6,-60.6,1],[72.6,-59.4,0,1],[41.6,-59,1],[33.6,-62.4,0],[29,-59.4,1]],
+    menu:{cam:[15.2,1.55,.7],cap:PI/2+.04,z:[[21.4,-.7,-1.6],[23.4,.9,-1.4],[26.2,-.2,-1.8],[29.4,.8,-1.5],[31.8,-.8,-1.6]]},
+    // dedans : échos et ambiance d'intérieur ; vacille : néons qui s'allument par à-coups
+    nb:.7, // couloirs étroits et obscurité : un tiers de zombies en moins
+    dedans:1,vacille:[[8.4,4.0,.6],[32.4,2.7,0],[55.8,2.7,0],[35.4,2.7,8.4],[60,2.7,-15.6],[74.4,2.7,-12.6],[67.2,2.7,-27],[60,2.8,-40.2],[55.2,2.8,-60],[49.2,2.7,-59],[41.4,3.3,-59.4]],
+    panaches:[[-40,-120,1.3],[60,-140,1.2]],
+    lum:{brA:[.016,.022,.026],brS:[.030,.044,.060],dens:.0135,nuA:[.050,.062,.085],nuB:[.17,.225,.32],nuS:[.030,.036,.050],nuF:.10,toits:[1,1],rayons:0,rayC:[.62,.80,1],hauts:[1.0,1.0,.985],mouil:.16,propre:1,sol:[.026,.028,.030],fum:.22},expo:[.62,1.15,2.9],torche:[1.7,1.5]}};
 export const NOMS=Object.keys(CARTES);

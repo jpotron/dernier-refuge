@@ -1,0 +1,4 @@
+// Temps graphique en plusieurs points de la carte, avec dix zombies devant le joueur (outil d'essai) : await mesure([[x,z,lacet],…])
+import './essai.js';
+export async function mesure(pts,n=10,fois=9){const J=window.J,E=window.E;J.opt.mode='mission';J.nouvelle();E.fige();const r=[];for(const [x,z,l]of pts){const p=J.joueur;p.pos=[x,J.W.sol(x,z),z];p.v=[0,0];p.lacet=l;p.tang=0;J.horde.vide();J.dieu=true;for(let i=0,t=0;i<n&&t<400;t++){const d=3+Math.random()*12,q=(Math.random()-.5)*d*.7,a=x+Math.sin(l)*d+Math.cos(l)*q,b=z-Math.cos(l)*d+Math.sin(l)*q;if(!J.W.libre(a,b))continue;J.horde.ajoute(a,b,{});i++;}for(let k=0;k<12;k++){J.pas(.02);p.lacet=l;J.effets.pas(.02);M_();}r.push([x,z,...Object.values(await E.gpu(fois))]);}return r;}
+const M_=()=>{window.J.M.nPart=window.J.M.nT=0;};window.mesure=mesure;

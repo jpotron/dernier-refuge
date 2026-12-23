@@ -57,19 +57,20 @@ export class Duo{
     this.ecl=Math.max(0,this.ecl-dt*19);this.tS-=dt;if(this.salve>0&&this.tS<=0){this.salve--;this.tS=ARMES[P.arme].cadence*.92;this.tir();}}
   bouche(){const a=this.avatar,W=a.arm,b=this.j.M.armes[ARMES[a.arme].f].bouche;return v3.add(W.p,v3.add(v3.mul(W.R,b[0]),v3.add(v3.mul(W.U,b[1]),v3.mul(W.F,-b[2]))));}
   // un coup de feu du partenaire, tel qu'on le voit d'ici ; ce qu'il fait aux zombies vient à part
-  tir(){const j=this.j,P=this.P,a=this.avatar,f=ARMES[P.arme],bo=this.bouche(),o=v3.add(a.pos,[0,P.bas?.9:1.66,0]),e=()=>hasard(-f.disp*2,f.disp*2),d=v3.nor(v3.add(direction(P.lacet,P.tang),[e(),e(),e()]));this.ecl=1;this.er=hasard(6.28);this.ei=36+(Math.random()<.5?0:1);a.recul=1;
+  tir(){const j=this.j,a=this.avatar,f=ARMES[this.P.arme],bo=this.bouche();this.ecl=1;this.er=hasard(6.28);this.ei=36+(Math.random()<.5?0:1);a.recul=1;for(let n=f.plombs?4:1;n--;)this.balle(f,bo);j.sons.tirDe(a.pos,f.son);}
+  balle(f,bo){const j=this.j,P=this.P,a=this.avatar,o=v3.add(a.pos,[0,P.bas?.9:1.66,0]),q=f.gerbe||f.disp*2,e=()=>hasard(-q,q),d=v3.nor(v3.add(direction(P.lacet,P.tang),[e(),e(),e()]));
     const m=j.W.rayon(o,d,f.portee),h=j.horde.touche(o,d,m?m.t:f.portee),fin=v3.add(o,v3.mul(d,h?h.t:m?m.t:100));if(h){if(!this.hote){j.horde.impact(h,fin,d,f.degats);j.sons.chair(fin,h.tete);}}else if(m){j.effets.impact(m,d);if(Math.random()<.3)j.sons.mur(m.p);}
-    if(this.coupV=!this.coupV)j.effets.trait(bo,fin);j.sons.tirDe(a.pos,f.son);}
+    if(this.coupV=!this.coupV)j.effets.trait(bo,fin);}
   // flamme au bout de son canon ; renvoie sa lumière
   dessine(M){const a=this.avatar;if(!a||a.mort||this.ecl<=0)return null;const b=this.bouche(),k=ARMES[a.arme].flamme,s=(.13+.05*Math.sin(this.er*9))*this.ecl*k;M.particule(b[0],b[1],b[2],s,this.er,1,this.ei,1,7,4.6,2.3,this.ecl);M.particule(b[0],b[1],b[2],s*1.8,0,1,39,1,2.2,1.1,.35,.5*this.ecl);return[b[0],b[1],b[2],this.ecl*3*k];}
   ombre(M){const a=this.avatar;if(!a||a.loin>26)return;const x=a.J[0],w=a.J[2];M.tache([x,this.j.W.sol(x,w)+.02,w],[0,1,0],a.mort?.85:.62,0,[.5,.75,.25,.25],.10,.09,.08,.6*(1-a.fond));}
   get porte(){const a=this.avatar;if(!a||a.mort||!a.arm)return[];return[{n:ARMES[a.arme].f,p:a.arm.p,r:a.arm.r,sans:a.charge>.6}];}
   // ───── positions : quelques centaines d'octets ─────
   envoie(){const j=this.j,J=j.joueur,D=this.D,S=j.surv,e8=(o,v)=>D.setUint8(o,borne(Math.round(v),0,255)),cm=v=>borne(Math.round(v*100),-32767,32767),an=a=>Math.round((a/6.283185+1000)%1*65535);D.setUint8(0,this.hote?2:1);D.setUint8(1,this.partie);D.setUint32(2,Math.round(this.h()*1000)>>>0,true);D.setInt16(6,cm(J.pos[0]),true);D.setInt16(8,cm(J.pos[2]),true);D.setUint16(10,an(J.lacet),true);D.setInt8(12,borne(Math.round(J.tang*95),-127,127));e8(13,J.vie*2);
-    D.setUint8(14,(j.opt.arme==='pistolet'?1:0)|(j.rech.a?2:0)|(j.gren.geste?4:0)|(J.mort?8:0)|(j.fini?16:0));D.setUint8(15,this.coups&255);e8(16,J.bas>0?Math.max(1,J.bas*8):0);e8(17,this.rel*255);if(!this.hote){this.lien.etat(this.tampon.slice(0,18));return;}
+    D.setUint8(14,(j.opt.arme==='pistolet'?1:j.opt.arme==='fusil'?32:0)|(j.rech.a?2:0)|(j.gren.geste?4:0)|(J.mort?8:0)|(j.fini?16:0));D.setUint8(15,this.coups&255);e8(16,J.bas>0?Math.max(1,J.bas*8):0);e8(17,this.rel*255);if(!this.hote){this.lien.etat(this.tampon.slice(0,18));return;}
     const V=S.V;e8(18,S.n);D.setUint16(19,Math.min(65535,S.tues),true);D.setUint16(21,V?V.total:0,true);e8(23,S.repos*20);D.setUint32(24,S.points,true);e8(28,S.mult*2);let n=0,o=TETE;for(const z of j.horde.l){if(z.mort||n>=80)continue;D.setUint16(o,z.id,true);D.setUint8(o+2,z.type|(z.rapide?16:0)|(z.vise===this.but?32:0)|(z.attG?64:0)|(z.chocT?128:0));D.setInt16(o+3,cm(z.pos[0]),true);D.setInt16(o+5,cm(z.pos[2]),true);D.setUint8(o+7,an(z.cap)>>8);e8(o+8,z.vit*30);e8(o+9,z.att<0?0:1+z.att*254);e8(o+10,z.hurle<0?0:1+z.hurle/3*254);e8(o+11,z.enfle<0?0:1+z.enfle*254);e8(o+12,Math.max(0,z.choc)*500);D.setUint8(o+13,z.perdu|(z.rampe>0?16:0));e8(o+14,Math.max(1,z.vie/z.vie0*255));e8(o+15,(z.but??99)*4);o+=OCTETS;n++;}
     D.setUint8(29,n);this.lien.etat(this.tampon.slice(0,o));}
-  recoit(b){if(!this.enjeu)return;const D=new DataView(b),L=b.byteLength;if(L<18||D.getUint8(0)!==(this.hote?1:2)||D.getUint8(1)!==this.partie)return;const t=D.getUint32(2,true)/1000,h=this.h();if(this.der&&t<=this.der.t)return;const u=o=>D.getUint8(o),fl=u(14),s={t,x:D.getInt16(6,true)/100,z:D.getInt16(8,true)/100,lacet:D.getUint16(10,true)/65535*6.283185,tang:D.getInt8(12)/95,vie:u(13)/2,arme:fl&1?'pistolet':'mitrailleuse',recharge:!!(fl&2),geste:!!(fl&4),mort:!!(fl&8),coups:u(15),bas:u(16)/8,rel:u(17)/255};
+  recoit(b){if(!this.enjeu)return;const D=new DataView(b),L=b.byteLength;if(L<18||D.getUint8(0)!==(this.hote?1:2)||D.getUint8(1)!==this.partie)return;const t=D.getUint32(2,true)/1000,h=this.h();if(this.der&&t<=this.der.t)return;const u=o=>D.getUint8(o),fl=u(14),s={t,x:D.getInt16(6,true)/100,z:D.getInt16(8,true)/100,lacet:D.getUint16(10,true)/65535*6.283185,tang:D.getInt8(12)/95,vie:u(13)/2,arme:fl&1?'pistolet':fl&32?'fusil':'mitrailleuse',recharge:!!(fl&2),geste:!!(fl&4),mort:!!(fl&8),coups:u(15),bas:u(16)/8,rel:u(17)/255};
     if(!this.hote){if(L<TETE)return;const n=u(29);if(L!==TETE+n*OCTETS)return;s.n=u(18);s.tues=D.getUint16(19,true);s.total=D.getUint16(21,true);s.repos=u(23)/20;s.points=D.getUint32(24,true);s.mult=u(28)/2;s.Z=new Map();for(let i=0,o=TETE;i<n;i++,o+=OCTETS){const f=u(o+2),g=u(o+13),q=k=>u(o+k)?(u(o+k)-1)/254:-1;s.Z.set(D.getUint16(o,true),{type:f&15,rapide:!!(f&16),moi:!!(f&32),g:!!(f&64),ct:!!(f&128),x:D.getInt16(o+3,true)/100,z:D.getInt16(o+5,true)/100,cap:u(o+7)/256*6.283185,vit:u(o+8)/30,att:q(9),hurle:u(o+10)?q(10)*3:-1,enfle:q(11),choc:u(o+12)/500,perdu:g&15,rampe:!!(g&16),vie:u(o+14)/255,but:u(o+15)/4});}}
     // l'écart entre les deux horloges se lit sur la nouvelle la moins retardée ; plus le Wi-Fi est irrégulier, plus on garde de marge
     const e=t-h;this.dec=this.dec===null?e:Math.max(this.dec-.02*(t-this.der.t),e);this.gigue=Math.max(this.gigue*.97,this.dec-e);this.ret+=(borne(.065+this.gigue*1.1,.085,.3)-this.ret)*.06;this.der=s;this.recu=h;this.file.push(s);if(this.file.length>14)this.file.shift();if(!this.hote)this.arrive(s);}
@@ -82,7 +83,7 @@ export class Duo{
     if(z.choc>0)z.choc-=dt;if(N.choc>z.choc+.12){z.choc=N.choc;z.chocT=N.ct;}if(N.rampe&&!z.rampe){z.rampe=.02;z.cri=.2;s.chute(z.pos);}if(z.rampe>0&&z.rampe<1)z.rampe=Math.min(1,z.rampe+dt/.62);const p=N.perdu&~z.perdu;if(p){z.perdu|=p;H.moignon(z,p);}z.pres+=((z.but<4.2?1:0)-z.pres)*Math.min(1,dt*2.6);return true;}
   vagues(dt){const S=this.j.surv;S.t+=dt;if(!S.V&&!this.der)S.repos=Math.max(0,S.repos-dt);const W=this.j.W,s=W.avance(this.j.joueur.pos[0],this.j.joueur.pos[2]);if(s>=0)this.j.s=s;}
   jette(g){this.dit({e:'l',p:g.p.map(r2),v:g.v.map(r2)});}
-  touche(h,p,d,deg){this.dit({e:'t',i:h.z.id,o:h.os,k:h.k,h:h.tete?1:0,q:v3.sub(p,h.z.pos).map(r2),d:d.map(r2),g:deg});}
+  touche(h,p,d,deg,po){this.dit({e:'t',...(po>1?{r:po}:{}),i:h.z.id,o:h.os,k:h.k,h:h.tete?1:0,q:v3.sub(p,h.z.pos).map(r2),d:d.map(r2),g:deg});}
   // ───── côté hôte ─────
   mort(z,imp,os,v){if(this.enjeu)this.dit({e:'m',i:z.id,p:imp.map(r2),o:os,v:v.map(r2),a:z.par??0,h:z.parTete?1:0,x:z.perdu});}
   blesse(n,de,roc){this.dit({e:'b',n:r2(n),p:de.map(r2),r:roc?roc.map(r2):0});}
@@ -98,8 +99,8 @@ export class Duo{
     if(!this.enjeu)return;const o=X.l[m.i];switch(m.e){
     case'l':j.gren.recue(trois(m.p),trois(m.v));return;case'g':j.gren.eclatee(trois(m.p));return;}
     if(this.hote)switch(m.e){
-      case't':{const z=this.trouve(m.i);if(!z||z.mort||!(m.o>=0&&m.o<22))return;const p=v3.add(z.pos,trois(m.q)),d=v3.nor(trois(m.d));H.frappe({z,os:m.o|0,k:borne(+m.k||0,0,5),tete:!!m.h,t:0},p,d,borne(+m.g||0,0,60),1);j.sons.chair(p,!!m.h);return;}
-      case'o':if(o)X.blesse(o,borne(+m.d||0,0,60),1);return;}
+      case't':{const z=this.trouve(m.i);if(!z||z.mort||!(m.o>=0&&m.o<22))return;const p=v3.add(z.pos,trois(m.q)),d=v3.nor(trois(m.d));H.frappe({z,os:m.o|0,k:borne(+m.k||0,0,5),tete:!!m.h,t:0},p,d,borne(+m.g||0,0,420),1,borne(+m.r||1,1,4));j.sons.chair(p,!!m.h);return;}
+      case'o':if(o)X.blesse(o,borne(+m.d||0,0,240),1);return;}
     else switch(m.e){
       case'm':{const z=this.trouve(m.i);this.morts.add(m.i);if(!z||z.mort||!(m.o>=0&&m.o<22))return;const p=m.x&~z.perdu&15;if(p){z.perdu|=p;H.moignon(z,p);}z.par=m.a;z.parTete=!!m.h;H.abat(z,trois(m.p),m.o|0,trois(m.v));if(Math.random()<.5)j.sons.grogne(z.pos,3,z.S?.voix);if(m.a===1){j.st.tues++;if(m.h)j.st.tetes++;j.marque(true);}return;}
       case'b':j.atteint(j.joueur,borne(+m.n||0,0,100),trois(m.p),Array.isArray(m.r)?m.r.map(v=>borne(+v||0,-12,12)):null);return;
