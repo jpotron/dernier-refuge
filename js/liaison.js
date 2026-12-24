@@ -34,7 +34,7 @@ export class Liaison{
   // l'hôte : premier code
   async offre(){const pc=this.prepare();await pc.setLocalDescription(await pc.createOffer());return LIEN+await this.adresses();}
   // l'invité : lit le premier code, renvoie le second
-  async repond(code){const d=ouvre(oct(code));if(d.type!=='offer')throw Error('sens');const pc=this.prepare();await pc.setRemoteDescription(d);await pc.setLocalDescription(await pc.createAnswer());return this.adresses();}
+  async repond(code){const d=ouvre(oct(code));if(d.type!=='offer')throw Error('sens');const pc=this.prepare();await pc.setRemoteDescription(d);await pc.setLocalDescription(await pc.createAnswer());return LIEN+await this.adresses();}
   // l'hôte : lit le second code
   async accepte(code){const d=ouvre(oct(code));if(d.type!=='answer')throw Error('sens');await this.pc.setRemoteDescription(d);}
   dit(m){if(this.ouvert&&this.sur.readyState==='open')this.sur.send(JSON.stringify(m));}
