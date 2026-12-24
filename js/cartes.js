@@ -2,7 +2,7 @@
 const PI=Math.PI;
 export const CARTES={
   ville:{nom:'La ville',lieu:'Coucher de soleil, rues et immeubles',f:{json:'ville.json',obj:'ville-objets.json',bin:'ville.bin',monde:'monde.bin',lum:'lumiere',sol:'soleil',ciel:'ciel'},
-    accroche:'La ville est tombée. À 400 mètres d’ici, un refuge tient encore : à vous de traverser les rues, avec des munitions sans fin et des morts à chaque coin.',charge:'Mise en place de la ville…',
+    accroche:'La ville est tombée. À 400 mètres d’ici, un refuge tient encore : traversez les rues, les morts vous y attendent.',charge:'Mise en place de la ville…',
     // p : portail (x, z du milieu) ; seuil : au nord de ce z, on est dans la dernière rue ; but : case du refuge d'où l'on mesure le chemin
     depart:[0,3,0],p:[38,-188.1],seuil:-150,but:[28,-188],fin:[39,-188],
     etapes:[[0,3,0,'Rue des Lilas'],[3,-94,PI/2,'Boulevard de la Gare'],[104,-98,PI/2,'Place centrale'],[125,-137,0,'La ruelle'],[122,-186,-PI/2,'Avenue du Refuge']],
@@ -14,7 +14,7 @@ export const CARTES={
     panaches:[[60,-150,1],[-60,-60,1.2],[170,-60,1],[-40,-215,1.3],[90,-30,.9]],
     lum:{brA:[.165,.125,.088],brS:[1.05,.60,.27],dens:.0125,nuA:[.60,.52,.44],nuB:[2.1,1.30,.66],nuS:[.20,.18,.165],nuF:.22,toits:[.86,.70],rayons:.34,rayC:[1,.80,.55],hauts:[1.05,1,.92],mouil:0,propre:0,sol:[.10,.085,.07],fum:1},expo:[.42,.92,2.35],torche:[.25,2.3]},
   port:{nom:'Le port',lieu:'Nuit et pluie, conteneurs et hangar',f:{json:'port.json',obj:'port-objets.json',bin:'port.bin',monde:'port-monde.bin',lum:'port-lumiere',sol:'port-soleil',ciel:'port-ciel'},
-    accroche:'Le dernier ferry attend au bout du quai. Entre lui et vous : un parc à conteneurs, un hangar plongé dans le noir, la pluie, et tous ceux qui n’ont pas pu embarquer.',charge:'Mise en place du port…',
+    accroche:'Le dernier ferry attend au bout du quai. Avant lui : les conteneurs, un hangar noir, la pluie et les morts.',charge:'Mise en place du port…',
     depart:[-9,0,PI/2],p:[2,-93],seuil:-76,but:[-8,-93],fin:[3,-93],
     etapes:[[-9,0,PI/2,'Route des docks'],[54,0,PI/2,'Parc à conteneurs'],[75,-33,0,'Hangar 7'],[99,-84,-PI/2,'Quai de déchargement'],[31,-94.5,-PI/2,'L’embarcadère']],
     debut:['Rejoignez le ferry','Traversez les docks. Méfiez-vous des coins sombres.'],derniere:'Le ferry est au bout. Courez !',but_nom:'ferry',portail:['L’équipage ouvre la grille…','Tenez bon jusqu’à l’ouverture !'],ouvert:['La grille est ouverte','Embarquez !'],gagne:'Le ferry quitte le quai et la côte s’éloigne dans la pluie. Vous avez survécu.',
@@ -26,7 +26,7 @@ export const CARTES={
   vallee:{nom:'La vallée',lieu:'Petit matin, brume et sapins',f:{json:'vallee.json',obj:'vallee-objets.json',bin:'vallee.bin',monde:'vallee-monde.bin',lum:'vallee-lumiere',sol:'vallee-soleil',ciel:'vallee-ciel'},
     // matières propres à ce lieu, à la place de celles qu'il n'utilise pas (voir outils/geo.js) ; portee : au-delà, la brume cache tout
     couches:{3:'herbe',8:'rocaille',9:'sousbois',13:'feuillage',14:'enseignes-vallee'},portee:135,
-    accroche:'L’autoroute est bloquée et la brume cache les morts. Quittez la route, traversez la forêt et le village : au bout, l’armée tient encore le tunnel.',charge:'Mise en place de la vallée…',
+    accroche:'L’autoroute est bloquée. Traversez la forêt et le village dans la brume : l’armée tient encore le tunnel.',charge:'Mise en place de la vallée…',
     depart:[-6,3.5,PI/2],p:[2,-138],seuil:-120,but:[-8,-138],fin:[3,-138],
     etapes:[[-6,3.5,PI/2,'Autoroute du Col'],[84,-21,0,'Station-service'],[90,-61,0,'Route forestière'],[69,-138,-PI/2,'Village de Valbrume'],[29,-139,-PI/2,'Le tunnel']],
     debut:['Rejoignez le tunnel','Tirez sur les voitures et les tonneaux en feu : ils explosent.'],derniere:'Le tunnel est au bout. Courez !',but_nom:'tunnel',portail:['Les soldats ouvrent la porte…','Tenez bon jusqu’à l’ouverture !'],ouvert:['La porte est ouverte','Entrez dans le tunnel !'],gagne:'La porte blindée se referme et la brume reste dehors. Vous avez survécu.',

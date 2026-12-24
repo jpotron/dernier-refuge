@@ -45,6 +45,7 @@ class Monde{
     for(let i=0;i<=ns;i++){const t=i/ns*Math.PI*2,q=add(mul(u,Math.cos(t)),mul(w,Math.sin(t)));pts.push(add(a,mul(q,r0)),add(b,mul(q,r1)));const uu=i/ns*Math.max(1,Math.round(2*Math.PI*r0/ti*4)/4);uv.push([uu,0],[uu,L/ti]);if(i<ns){const k=i*2;tr.push(k,k+1,k+3,k,k+3,k+2);}}
     // sens : normales vers l'extérieur
     const t0=cross(sub(pts[tr[1]],pts[tr[0]]),sub(pts[tr[2]],pts[tr[0]]));if(dot(t0,sub(pts[0],a))<0)for(let k=0;k<tr.length;k+=3){const x=tr[k+1];tr[k+1]=tr[k+2];tr[k+2]=x;}
+    if(o.dedans)for(let k=0;k<tr.length;k+=3)[tr[k+1],tr[k+2]]=[tr[k+2],tr[k+1]]; // vu de l'intérieur (bassin)
     this.maille(pts,tr,uv,o);
     for(const [c,r,s,oui]of[[b,r1,1,o.haut],[a,r0,-1,o.bas]])if(oui){const p=[c],q=[[.5,.5]],t=[];for(let i=0;i<=ns;i++){const g=i/ns*Math.PI*2,e=add(mul(u,Math.cos(g)*r),mul(w,Math.sin(g)*r));p.push(add(c,e));q.push([.5+Math.cos(g)*r/ti,.5+Math.sin(g)*r/ti]);if(i)t.push(0,i,i+1);}const g=cross(sub(p[t[1]],p[t[0]]),sub(p[t[2]],p[t[0]]));if(dot(g,mul(d,s))<0)for(let k=0;k<t.length;k+=3){const x=t[k+1];t[k+1]=t[k+2];t[k+2]=x;}this.maille(p,t,q,{...o,l:o.lh??o.l,c:o.ch||o.c});}}
 }
