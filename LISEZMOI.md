@@ -20,13 +20,15 @@ Jeu de tir réaliste : traverser un lieu envahi de zombies et atteindre un point
 Le moteur est maison (WebGL2, sans bibliothèque). Ce qui coûte cher est calculé d'avance sur le PC :
 1. **Lumière** : soleil, ciel, rebonds et feux par lancer de rayons (`outils/lumiere.js`), rangés dans une image.
 2. **Visibilité** : pour chaque case de 4 m, la liste des morceaux de ville visibles ; le reste n'est jamais dessiné.
-3. En jeu, une seule passe d'image : reflets lus dans l'image précédente, ombres mobiles pour les zombies seulement.
-4. **Résolution adaptative** : la finesse varie de 50 à 100 % pour garder 60 images par seconde. Trois niveaux (Légers, Moyens, Beaux), choisis selon la puce.
+3. En jeu, les ombres nettes du soleil (ou de la lune) sont dessinées autour du joueur et refaites seulement quand il s'est éloigné ou qu'un objet a explosé ; au-delà, on garde l'ombre calculée d'avance. Reflets des flaques lus dans l'image précédente.
+   Tout est calculé en vraie lumière, puis converti pour l'écran à la fin (œil qui s'habitue, halos, rayons dans l'air) ; joints et pavés sont creusés aux niveaux Beaux et Ultra.
+4. **Résolution adaptative** : la finesse varie de 50 à 100 % pour garder 60 images par seconde. Quatre niveaux (Légers, Moyens, Beaux, Ultra), choisis selon la puce ; si le téléphone peine quand même, le jeu prend le niveau du dessous au lancement suivant.
 
 ## Fichiers
 | Fichier | Rôle |
 |---|---|
-| `js/moteur.js`, `shaders.js` | rendu 3D |
+| `moteur/` | moteur 3D commun à tous les jeux : **ne pas modifier ici**, voir « Moteur commun » plus bas |
+| `js/moteur.js`, `shaders.js` | rendu propre à ce jeu, bâti sur le moteur commun |
 | `js/monde.js`, `bvh.js` | collisions, balles, chemin des zombies |
 | `js/horde.js`, `perso.js` | comportement, animation et chute des zombies |
 | `js/speciaux.js` | zombies spéciaux : réglages, moment d'arrivée, cri, éclatement |
@@ -42,6 +44,12 @@ Le moteur est maison (WebGL2, sans bibliothèque). Ce qui coûte cher est calcul
 | `js/armes.js` | réglages des armes : dégâts, cadence, recul, bruit, vitesse de marche |
 | `js/jeu.js` | commandes, parcours, difficulté, écrans |
 
+## Moteur commun
+`moteur/` est une copie de `E:\JM\Claude\Moteur commun\moteur`. On corrige là-bas, puis `node outils/partage.mjs copie refuge` (dans « Moteur commun ») met la copie à jour. Ambiance de chaque carte : `rendu` dans `js/cartes.js` (`fond` lumière des ombres, `ciel`, `air` rayons, `oeil` adaptation, `ton` [clarté, contraste, couleur, bords sombres], teintes).
+
+## Contrôler après un changement du rendu
+Serveur `node serveur.js --atelier`, puis (chacun moins d'une minute) : `sh outils/vues.sh <nom> <niveau>` six vues de chaque carte, toujours les mêmes, dans `captures/` ; `sh outils/compare.sh <nom1> <nom2>` compare leur clarté ; `sh outils/scenes.sh <nom> <niveau> <carte>` tir, explosion, épave, blessure, portail ; `sh outils/parties.sh <carte> mission|survie|duo` parties jouées toutes seules ; `sh outils/cartes-suite.sh` changement de carte ; `sh outils/vitesse.sh index.html <niveau> <carte>` temps de la puce graphique (`R=relief:0,rayons:0` devant pour couper un effet) ; `sh outils/gros.sh` et `bash outils/loupe.sh` pour regarder de près.
+
 ## Refaire les ressources (`outils/`)
 - Ville et lumière : `node outils/lumiere.js 33 <tmp> 1.25` (15 min environ ; <tmp> doit contenir `ciel0.npy`), puis `blender -b --python outils/images.py -- <tmp> <chemin complet de assets> lumiere`.
 - Port : `node outils/lumiere.js 24 <tmp> 1.6 port` (10 min environ), puis `images.py -- <tmp> <chemin complet de assets> carte port`. Brouillon en 1 min : `4 <tmp> 1 port`.
@@ -56,5 +64,6 @@ Le moteur est maison (WebGL2, sans bibliothèque). Ce qui coûte cher est calcul
 - **À deux, l'hôte décide** des zombies, des explosions, des vagues et des points ; chacun est maître de son propre personnage. Changer `VERSION` dans `js/liaison.js` si les messages échangés changent de forme.
 - Survivant (`z12`) : `zombie.py -- <tmp> z12`, puis `survivant_peau.py -- <tmp> z12`.
 - Ciel : `images.py … ciel` attend `belfast_sunset_puresky.hdr` (Poly Haven) dans <tmp>.
+- Hauteurs des joints et des bosses (`assets/tex/h/`) : `blender -b --factory-startup --python outils/hauteurs.py`, à refaire si une image de relief `…n.webp` change. Profondeur de chaque matière : `CREUX` dans `js/moteur.js`.
 - Mise en ligne : commit puis `git push` ; le site et l'application se mettent à jour seuls. Application : voir `app-android/LISEZMOI.md`.
 - Changer `VERSION` dans `sw.js` quand `assets/` change. Si le format d'un fichier change, lui donner aussi un nouveau nom : les téléphones gardent l'ancien en mémoire.

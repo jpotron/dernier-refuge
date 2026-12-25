@@ -1,0 +1,2 @@
+# une vue en grand : sh outils/gros.sh <nom> <niveau> <carte> <numéro de vue 0-5> [inclinaison] [LxH]
+cd "$(dirname "$0")/.."; s=${6:-1600x740}; MAX=90 node "../Moteur commun/outils/banc.mjs" "http://localhost:8785/?carte=$3&q=$2" $s "const t=Date.now();while(window.J?.etat!=='menu'&&Date.now()-t<70000)await new Promise(r=>setTimeout(r,100));return J.etat" "return (await import('/outils/vues-cartes.js')).vuesCartes('$1',${s%x*},1,[$4],${5:-0})" 2>&1 | grep -v favicon | cut -c1-900

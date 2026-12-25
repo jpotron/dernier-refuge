@@ -1,0 +1,3 @@
+# six vues de chaque carte, toujours les mêmes : sh outils/vues.sh <nom> <basse|moyenne|haute|ultra> [cartes…]   (serveur : node serveur.js --atelier)
+cd "$(dirname "$0")/.."; n=$1; q=$2; shift 2
+for c in ${*:-ville port vallee hopital}; do MAX=90 node "../Moteur commun/outils/banc.mjs" "http://localhost:8785/?carte=$c&q=$q" 1280x592 "const t=Date.now();while(window.J?.etat!=='menu'&&Date.now()-t<70000)await new Promise(r=>setTimeout(r,100));return [J.etat,J.M?.puce,document.getElementById('chargetxt').textContent.slice(0,900)]" "return (await import('/outils/vues-cartes.js')).vuesCartes('$n-$c')" 2>&1 | grep -v favicon | cut -c1-1200; done

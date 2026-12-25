@@ -12,7 +12,7 @@ export const CARTES={
     // caméra du menu : position, cap, puis les zombies qu'elle regarde
     menu:{cam:[2.2,1.55,-93.2],cap:PI/2-.16,z:[[17,-93.6,-1.5],[21.5,-96.8,-1.2],[26,-92.6,-1.9],[33,-95.5,-1.4],[40,-93,-1.6]]},
     panaches:[[60,-150,1],[-60,-60,1.2],[170,-60,1],[-40,-215,1.3],[90,-30,.9]],
-    lum:{brA:[.165,.125,.088],brS:[1.05,.60,.27],dens:.0125,nuA:[.60,.52,.44],nuB:[2.1,1.30,.66],nuS:[.20,.18,.165],nuF:.22,toits:[.86,.70],rayons:.34,rayC:[1,.80,.55],hauts:[1.05,1,.92],mouil:0,propre:0,sol:[.10,.085,.07],fum:1},expo:[.42,.92,2.35],torche:[.25,2.3]},
+    rendu:{fond:.85,ciel:.95,air:[.0019,34,.05,.72],oeil:[.26,.75,2.6,.30],ton:[1.72,1.58,1.14,.72],teinteO:[.92,1,1.10],teinteC:[1.03,1,.97],halo:.05},lum:{voile:.66,brA:[.165,.125,.088],brS:[1.05,.60,.27],dens:.0125,nuA:[.60,.52,.44],nuB:[2.1,1.30,.66],nuS:[.20,.18,.165],nuF:.22,toits:[.86,.70],rayons:.34,rayC:[1,.80,.55],hauts:[1.05,1,.92],mouil:0,propre:0,sol:[.10,.085,.07],fum:1},expo:[.42,.92,2.35],torche:[.25,2.3]},
   port:{nom:'Le port',lieu:'Nuit et pluie, conteneurs et hangar',f:{json:'port.json',obj:'port-objets.json',bin:'port.bin',monde:'port-monde.bin',lum:'port-lumiere',sol:'port-soleil',ciel:'port-ciel'},
     accroche:'Le dernier ferry attend au bout du quai. Avant lui : les conteneurs, un hangar noir, la pluie et les morts.',charge:'Mise en place du port…',
     depart:[-9,0,PI/2],p:[2,-93],seuil:-76,but:[-8,-93],fin:[3,-93],
@@ -22,7 +22,7 @@ export const CARTES={
     zombies:[[9,1.5,1],[17,-1,0],[27,2.4,0,1],[35,-.5,1],[44,1.5,0],[59.5,-4.4,1],[67.5,-10,0],[69,-18,1],[63,-27,0,1],[78,-27.6,1],[80,2.2,0],[92,-15.2,1],[77.6,-45,0,1],[79,-55,1],[73.6,-63,0],[87,-62,1],[95,-66,0,1],[97.5,-73,1],[92,-90,1],[82,-87.6,0],[71,-94,1],[58,-88,0,1],[52,-94.6,1],[40,-89,0],[34.5,-99,1]],
     menu:{cam:[33.6,1.6,2.6],cap:PI/2-.24,z:[[40.5,1.2,-1.6],[44,-1.2,-1.3],[47.5,2.4,-1.9],[52,-.6,-1.5],[57,1,-1.4]]},
     panaches:[[-70,70,1.3],[60,90,1.2],[150,50,1]],
-    lum:{brA:[.036,.046,.062],brS:[.075,.105,.15],dens:.0155,nuA:[.050,.062,.085],nuB:[.17,.225,.32],nuS:[.030,.036,.050],nuF:.10,toits:[.72,.55],rayons:.07,rayC:[.62,.80,1],hauts:[1.0,1.0,.985],mouil:1,propre:1,sol:[.030,.034,.040],fum:.22},expo:[.54,1.05,3.3],torche:[1.1,3.9],pluie:1},
+    rendu:{fond:.72,ciel:.34,air:[.0035,34,.05,.5],oeil:[.13,.8,4.0,.12],ton:[1.3,1.42,1.28,.72],teinteO:[.96,1,1.05],teinteC:[1.01,1,.99],halo:.06},lum:{voile:.62,brA:[.036,.046,.062],brS:[.075,.105,.15],dens:.0155,nuA:[.050,.062,.085],nuB:[.17,.225,.32],nuS:[.030,.036,.050],nuF:.10,toits:[.72,.55],rayons:.07,rayC:[.62,.80,1],hauts:[1.0,1.0,.985],mouil:1,propre:1,sol:[.030,.034,.040],fum:.22},expo:[.54,1.05,3.3],torche:[1.1,3.9],pluie:1},
   vallee:{nom:'La vallée',lieu:'Petit matin, brume et sapins',f:{json:'vallee.json',obj:'vallee-objets.json',bin:'vallee.bin',monde:'vallee-monde.bin',lum:'vallee-lumiere',sol:'vallee-soleil',ciel:'vallee-ciel'},
     // matières propres à ce lieu, à la place de celles qu'il n'utilise pas (voir outils/geo.js) ; portee : au-delà, la brume cache tout
     couches:{3:'herbe',8:'rocaille',9:'sousbois',13:'feuillage',14:'enseignes-vallee'},portee:135,
@@ -34,7 +34,7 @@ export const CARTES={
     zombies:[[7,-1.6,1],[14.5,4.6,1],[22,1.8,0,1],[30.5,7,1],[40,-2.2,0],[50,6.6,1],[62.5,-1.4,1],[66,8,0,1],[78.5,-5.4,1],[85,-13,0],[88,-27,1],[95,-37,0,1],[106.4,-37.4,1],[110.5,-46,1],[91,-52,0],[91.4,-66,1],[93.2,-85,0,1],[80.2,-106,1],[84.6,-124,0],[74,-138.6,1],[57,-138.8,1],[49,-136,0,1],[39.4,-146,1],[33,-139.4,0],[22,-136.6,1],[14.6,-141.2,0,1]],
     menu:{cam:[16.5,1.6,.9],cap:PI/2-.10,z:[[24,1.9,-1.6],[27.4,-3.2,-1.3],[31.6,1,-1.8],[37,-1.6,-1.5],[42.5,2.6,-1.4]]},
     panaches:[[104,2,1.4],[69,-3,.7],[25,6,.6]],
-    lum:{brA:[.36,.39,.42],brS:[.46,.33,.19],dens:.0150,nuA:[.62,.66,.70],nuB:[1.7,1.35,.95],nuS:[.34,.37,.41],nuF:.30,toits:[1,1],rayons:.20,rayC:[1,.88,.68],hauts:[1.02,1,.97],mouil:.18,propre:.92,sol:[.10,.10,.08],fum:.8},expo:[.62,.98,2.2],torche:[.25,2.3]},
+    rendu:{fond:.85,ciel:.95,air:[.0016,34,.05,.66],oeil:[.28,.75,2.6,.30],ton:[2.25,1.72,1.22,.66],teinteO:[.96,1,1.05],teinteC:[1.02,1,.97],halo:.05},lum:{voile:.74,brA:[.36,.39,.42],brS:[.46,.33,.19],dens:.0150,nuA:[.62,.66,.70],nuB:[1.7,1.35,.95],nuS:[.34,.37,.41],nuF:.30,toits:[1,1],rayons:.20,rayC:[1,.88,.68],hauts:[1.02,1,.97],mouil:.18,propre:.92,sol:[.10,.10,.08],fum:.8},expo:[.62,.98,2.2],torche:[.25,2.3]},
   hopital:{nom:'L’hôpital',lieu:'En intérieur, à la lampe torche',f:{json:'hopital.json',obj:'hopital-objets.json',bin:'hopital.bin',monde:'hopital-monde.bin',lum:'hopital-lumiere',sol:'hopital-soleil',ciel:'hopital-ciel'},
     couches:{1:'lino',2:'carreau',3:'email',5:'plafond',11:'murh',14:'enseignes-hopital'},
     accroche:'L’hôpital n’a plus de courant. Traversez-le à la lampe torche : un convoi attend derrière les urgences.',charge:'Mise en place de l’hôpital…',
@@ -48,5 +48,5 @@ export const CARTES={
     nb:.7, // couloirs étroits et obscurité : un tiers de zombies en moins
     dedans:1,vacille:[[8.4,4.0,.6],[32.4,2.7,0],[55.8,2.7,0],[35.4,2.7,8.4],[60,2.7,-15.6],[74.4,2.7,-12.6],[67.2,2.7,-27],[60,2.8,-40.2],[55.2,2.8,-60],[49.2,2.7,-59],[41.4,3.3,-59.4]],
     panaches:[[-40,-120,1.3],[60,-140,1.2]],
-    lum:{brA:[.016,.022,.026],brS:[.030,.044,.060],dens:.0135,nuA:[.050,.062,.085],nuB:[.17,.225,.32],nuS:[.030,.036,.050],nuF:.10,toits:[1,1],rayons:0,rayC:[.62,.80,1],hauts:[1.0,1.0,.985],mouil:.16,propre:1,sol:[.026,.028,.030],fum:.22},expo:[.62,1.15,2.9],torche:[1.7,1.5]}};
+    rendu:{fond:.46,ciel:.34,air:[.004,30,.03,.4],oeil:[.14,.8,3.6,.12],ton:[1.45,1.46,1.2,.72],teinteO:[.96,1,1.04],teinteC:[1.01,1,.99],halo:.06},lum:{voile:.62,brA:[.016,.022,.026],brS:[.030,.044,.060],dens:.0135,nuA:[.050,.062,.085],nuB:[.17,.225,.32],nuS:[.030,.036,.050],nuF:.10,toits:[1,1],rayons:0,rayC:[.62,.80,1],hauts:[1.0,1.0,.985],mouil:.16,propre:1,sol:[.026,.028,.030],fum:.22},expo:[.62,1.15,2.9],torche:[1.7,1.5]}};
 export const NOMS=Object.keys(CARTES);
