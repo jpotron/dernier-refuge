@@ -19,6 +19,10 @@ export class GPU {
     for (let i = 0; i < n; i++) { const a = gl.getActiveUniform(P.p, i), nom = a.name.replace(/\[0\]$/, ''), l = gl.getUniformLocation(P.p, a.name); P.u[nom] = l; if ([gl.SAMPLER_2D, gl.SAMPLER_2D_ARRAY, gl.SAMPLER_2D_SHADOW, gl.SAMPLER_CUBE].includes(a.type)) { P.t[nom] = unite; gl.uniform1i(l, unite++); } }
     for (const s of P.S) gl.deleteShader(s); return P;
   }
+  // attend des programmes sans figer la page : la puce les compile en parallèle quand elle sait le faire ; pas() après chacun
+  async finis(L, pas = () => {}) { const gl = this.gl, x = gl.getExtension('KHR_parallel_shader_compile'); for (const P of L) { if (x && !P.u) for (let i = 0; i < 3000 && !gl.getProgramParameter(P.p, x.COMPLETION_STATUS_KHR); i++) await new Promise(f => setTimeout(f, 10)); this.fini(P); pas(); } }
+  // attend que la puce ait vraiment fini ce qu'on lui a demandé, sans figer la page
+  async repos() { const gl = this.gl, f = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); for (let i = 0; i < 200; i++) { const e = gl.clientWaitSync(f, 0, 0); if (e === gl.ALREADY_SIGNALED || e === gl.CONDITION_SATISFIED) break; await new Promise(r => setTimeout(r, 15)); } gl.deleteSync(f); }
   lie(P, nom, tex, cible, ech = null) { const u = P.t[nom]; if (u === undefined) return; const gl = this.gl; gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(cible || gl.TEXTURE_2D, tex); gl.bindSampler(u, ech); }
   async image(url, cote) {
     const r = await fetch(url); if (!r.ok) throw Error('Fichier manquant : ' + url); const b = await r.blob(), o = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
@@ -42,5 +46,6 @@ export class GPU {
   }
   jette(c) { if (!c) return; const gl = this.gl; for (const t of [c.t, c.z]) if (t) gl.deleteTexture(t); for (const r of [c.r, ...(c.R || [])]) if (r) gl.deleteRenderbuffer(r); if (c.f) gl.deleteFramebuffer(c.f); }
   tampon(cible, d, usage) { const gl = this.gl, b = gl.createBuffer(); gl.bindBuffer(cible, b); gl.bufferData(cible, d, usage || gl.STATIC_DRAW); return b; }
-  plein(P, c, tex, f) { const gl = this.gl; gl.bindFramebuffer(gl.FRAMEBUFFER, c ? c.f : null); gl.viewport(0, 0, c ? c.w : this.canvas.width, c ? c.h : this.canvas.height); gl.useProgram(P.p); for (const k in tex) this.lie(P, k, tex[k]); if (f) f(P.u); gl.bindVertexArray(this.vide); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+  // passe plein écran ; tex : { nom: texture ou [texture, réglage de lecture] }
+  plein(P, c, tex, f) { const gl = this.gl; gl.bindFramebuffer(gl.FRAMEBUFFER, c ? c.f : null); gl.viewport(0, 0, c ? c.w : this.canvas.width, c ? c.h : this.canvas.height); gl.useProgram(P.p); for (const k in tex) { const t = tex[k]; if (Array.isArray(t)) this.lie(P, k, t[0], null, t[1]); else this.lie(P, k, t); } if (f) f(P.u); gl.bindVertexArray(this.vide); gl.drawArrays(gl.TRIANGLES, 0, 3); }
 }
