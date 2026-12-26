@@ -129,7 +129,7 @@ void main(){vec3 D=vP-uCam;float d=length(D);vec3 V=D/d,Ng=normalize(vN);float L
 #ifdef BAS
   vec4 m=vec4(mix(am*.28+voileT(Q)*.10,envL(Q,.25)*.55,smoothstep(.30,.75,Q.y)),1.);
 #else
-  vec4 m=d<45.?miroir(vP,Q,grain(gl_FragCoord.xy)):vec4(0.);
+  vec4 m=d<45.?miroir(vP,Q,0.):vec4(0.);
 #endif
   vec3 e=mix(am*.5,mix(voileT(Q),envL(Q,.2)*uCielF,smoothstep(.0,.45,Q.y)),clamp(la/(lum(uBrA)*1.2+.001),0.,1.)); // rien touché : c'est le ciel, s'il est visible d'ici ; sorti de l'image : sans doute un mur
   e=mix(e,am*.45+voileT(Q)*.12,(m.a>0.?1.:m.r)*.8);if(m.a<=0.)m.rgb=vec3(0.);
