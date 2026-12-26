@@ -1,6 +1,6 @@
 // Fusil d'assaut 5,56 à viseur holographique, gants et manches camouflées : tout est calculé ici, sans Blender.
-// node outils/assaut.js [dossier de sortie]   → fusil-assaut.bin et fusil-assaut.json
-// Les mains sont celles de la mitrailleuse (même prise), replacées ; manches, écusson et arme sont construits dans ce fichier.
+// node outils/assaut.js [dossier de sortie]   → fusil-assaut2.bin et fusil-assaut2.json
+// Les mains sont celles de la mitrailleuse (même prise), replacées ; manches et arme sont construites dans ce fichier.
 // Repère : x droite, y avant, z haut, origine = axe du canon à l'arrière du boîtier ; G = place de cette origine vue de l'œil.
 const fs=require('fs'),path=require('path'),{BVH}=require('../js/bvh.js'),{add,sub,mul,dot,cross,len,nor,mel,ss,bruit,PI,etat,piece,tourner,profil,rect,boite,tour,cyl,cadre,ecrire}=require('./forge.js');const A=process.argv[2]||path.join(__dirname,'../assets');
 const G=[.104,.300,-.126];
@@ -77,22 +77,26 @@ function main(nom,dec,ech,tr){const [o,n]=mj.groupes[nom],p=[],m=new Map(),f=[];
 const MD=main('brasD',[0,.0135,.004],1),MGq=main('brasG',[.001,-.046,.0465],1,q=>tourner(q,[0,0,1],-.44,[0,.285,-.03]));
 // bord ouvert du gant : centre et direction du poignet
 function poignet(q){const E=new Map();for(const t of q.f)for(let i=0;i<3;i++){const a=t[i],b=t[(i+1)%3],k=a<b?a+','+b:b+','+a;E.set(k,(E.get(k)||0)+1);}const S=new Set();for(const [k,n]of E)if(n===1)k.split(',').forEach(v=>S.add(+v));const L=[...S].map(i=>q.p[i]);let c=[0,0,0];L.forEach(v=>c=add(c,mul(v,1/L.length)));return{c,r:L.reduce((s,v)=>s+len(sub(v,c)),0)/L.length,n:L.length};}
-const wD=poignet(MD),wG=poignet(MGq);
+const wD=poignet(MD),wG=poignet(MGq),eD=[.215,-.260,-.250],eG=add(wG.c,mul([-.800,-.580,-.075],.400));
+// le gant de la mitrailleuse est très fin au poignet, d'habitude caché par la manche : on l'épaissit jusqu'à R autour de sa ligne centrale, sans toucher à la paume
+function epaissir(Q,W0,E,R){const d=nor(sub(E,W0)),K=Q.p.map(p=>{const v=sub(p,W0),q=dot(v,d);return{q,r:sub(v,mul(d,q))};}),au=(q,f)=>{let s=0,t=f(K[0]).map(()=>0);for(const k of K){const g=Math.exp(-(((k.q-q)/.011)**2));if(g<1e-4)continue;s+=g;t=t.map((x,i)=>x+f(k)[i]*g);}return t.map(x=>x/s);};
+  const N=60,q0=-.12,q1=.02,C=[],Y=[];for(let i=0;i<=N;i++){const q=q0+(q1-q0)*i/N;C.push(au(q,k=>k.r));}const lu=(T,q)=>{const x=Math.min(N-1e-6,Math.max(0,(q-q0)/(q1-q0)*N)),i=Math.floor(x);return T[i].map((v,k)=>mel(v,T[i+1][k],x-i));};for(let i=0;i<=N;i++)Y.push(au(q0+(q1-q0)*i/N,k=>[len(sub(k.r,lu(C,k.q)))]));
+  Q.p=Q.p.map((p,i)=>{const k=K[i],w=ss(-.092,-.050,k.q);if(!w)return p;const c=lu(C,k.q),r=lu(Y,k.q)[0];return add(p,mul(sub(k.r,c),w*(Math.max(1,R/r)-1)));});}
+epaissir(MD,wD.c,eD,.0325);epaissir(MGq,wG.c,eG,.0325);
 // ───────── manches : tissu épais plissé, revers serré, motif camouflage calculé à l'affichage ─────────
 function manche(nom,W0,E,s,o={}){const d=nor(sub(E,W0)),L=len(sub(E,W0)),u=nor(cross(d,[0,0,1])),w=cross(u,d),NA=48,NL=62,p=[],f=[],mt=[],ex=[];const ext=o.ext||.03;
-  for(let j=0;j<=NL;j++){const t=j/NL,q=-ext+(L+ext)*t,cen=add(W0,add(mul(d,q),mul([0,0,-1],Math.sin(Math.max(0,q)/L*Math.PI)*.010*(o.fl??1))));let r=q<.004?mel(.0290,.0405,ss(-ext,-.004,q)):mel(.0420,.0690,ss(-.02,.27,q));const rev=ss(.024,.030,q);
-    for(let i=0;i<=NA;i++){const a=i/NA*Math.PI*2-Math.PI/2,ca=Math.cos(a),sa=Math.sin(a);let e=0;if(q>.002){const pl=bruit([ca*1.1+s,sa*1.1,q*34+2.2*bruit([ca*.8,sa*.8,q*9+s])]),pf=bruit([ca*2.6+9,sa*2.6+s,q*70]);e=((pl-.5)*.0150+(pf-.5)*.0050)*mel(.25,1,rev)*(.75+.5*ss(.05,L*.8,q));e+=.0045*ss(.012,.0,Math.abs(q-.036))*rev;}
+  for(let j=0;j<=NL;j++){const t=j/NL,q=-ext+(L+ext)*t,cen=add(W0,add(mul(d,q),mul([0,0,-1],Math.sin(Math.max(0,q)/L*Math.PI)*.010*(o.fl??1))));let r=q<.004?mel(.0345,.0400,ss(-ext,-.004,q)):mel(.0405,.0585,ss(-.02,.27,q));const rev=ss(.024,.030,q);
+    for(let i=0;i<=NA;i++){const a=i/NA*Math.PI*2-Math.PI/2,ca=Math.cos(a),sa=Math.sin(a);let e=0;if(q>.002){const pl=bruit([ca*1.1+s,sa*1.1,q*34+2.2*bruit([ca*.8,sa*.8,q*9+s])]),pf=bruit([ca*2.6+9,sa*2.6+s,q*70]);e=((pl-.5)*.0125+(pf-.5)*.0045)*mel(.25,1,rev)*(.75+.5*ss(.05,L*.8,q));e+=.0045*ss(.012,.0,Math.abs(q-.036))*rev;}
       // revers : bande plus épaisse, serrée par une patte
       if(q>=.002&&q<.027)e+=.0032;const ra=r+e;p.push(add(cen,add(mul(u,ca*ra*1.04),mul(w,sa*ra*.97))));ex.push([i/NA,(q+ext)/.5]);}}
   for(let j=0;j<NL;j++)for(let i=0;i<NA;i++){const N1=NA+1;f.push([j*N1+i,j*N1+i+1,(j+1)*N1+i+1,(j+1)*N1+i]);mt.push('manche');}
   // ourlet intérieur sombre : on ne voit jamais le vide entre gant et manche
   {const c=p.length;p.push(add(W0,mul(d,.012)));ex.push([0,0]);for(let i=0;i<NA;i++){f.push([c,i+1,i]);mt.push('trou');}}
   const q=piece(p,f,mt,{g:nom,vif:1.1,ex});q.info={d,u,w,L,W0,NA,NL,ext};return q;}
-const eD=[.215,-.260,-.250],eG=add(wG.c,mul([-.800,-.580,-.075],.400));
 const sD=manche('brasD',wD.c,eD,3.1,{}),sG=manche('brasG',wG.c,eG,7.7,{fl:1.2});
-// écusson et patte de serrage, posés sur la manche gauche : on suit la surface avec des rayons
+// patte de serrage, posée sur la manche gauche : on suit la surface avec des rayons
 {const {d,W0}=sG.info,T=[];for(const q of sG.f.filter((_,i)=>sG.m[i]==='manche'))for(const t of[[0,1,2],[0,2,3]])for(const k of t)T.push(...sG.p[q[k]]);const B=new BVH(Float32Array.from(T));
-  const pose=(q0,a0,lo,la,nu,nv,ep,m,uv)=>{const vue=nor([-.18,-.52,.83]),n0=nor(sub(vue,mul(d,dot(vue,d)))),t0=cross(d,n0),c=add(W0,mul(d,q0)),p=[],ex=[],f=[];for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const a=(j/nv-.5)*la/.062+a0,dir=add(mul(n0,Math.cos(a)),mul(t0,Math.sin(a))),b=add(c,mul(d,(i/nu-.5)*lo)),o=add(b,mul(dir,.16)),h=B.lance(...o,...mul(dir,-1),.2),bo=i===0||j===0||i===nu||j===nv;const P=h<0?add(b,mul(dir,.06)):add(o,mul(dir,-B.t+(bo?-.0006:ep)));p.push(P);ex.push([1-i/nu,j/nv]);if(i<nu&&j<nv){const k=j*(nu+1)+i;f.push([k,k+1,k+nu+2,k+nu+1]);}}
-    const n=nor(cross(sub(p[f[0][1]],p[f[0][0]]),sub(p[f[0][3]],p[f[0][0]])));if(dot(n,n0)<0)f.forEach(q=>q.reverse());piece(p,f,m,{g:'brasG',vif:2,ex:uv?ex:null});};
-  pose(.142,.10,.094,.056,26,16,.0022,'ecusson',true);pose(.0145,-.10,.0185,.060,5,14,.0026,'patte');}
-ecrire('fusil-assaut',['arme','brasD','brasG','capot','chargeur','verre'],G,pt=>({axe:[0,-.985,-.17],oeilleton:pt(0,Yv+.055,.0822),bouche:pt(0,.590,0),ejection:pt(.022,.112,0),lampe:pt(.033,.413,.006)}),A);
+  const pose=(q0,a0,lo,la,nu,nv,ep,m)=>{const vue=nor([-.18,-.52,.83]),n0=nor(sub(vue,mul(d,dot(vue,d)))),t0=cross(d,n0),c=add(W0,mul(d,q0)),p=[],f=[];for(let j=0;j<=nv;j++)for(let i=0;i<=nu;i++){const a=(j/nv-.5)*la/.062+a0,dir=add(mul(n0,Math.cos(a)),mul(t0,Math.sin(a))),b=add(c,mul(d,(i/nu-.5)*lo)),o=add(b,mul(dir,.16)),h=B.lance(...o,...mul(dir,-1),.2),bo=i===0||j===0||i===nu||j===nv;const P=h<0?add(b,mul(dir,.06)):add(o,mul(dir,-B.t+(bo?-.0006:ep)));p.push(P);if(i<nu&&j<nv){const k=j*(nu+1)+i;f.push([k,k+1,k+nu+2,k+nu+1]);}}
+    const n=nor(cross(sub(p[f[0][1]],p[f[0][0]]),sub(p[f[0][3]],p[f[0][0]])));if(dot(n,n0)<0)f.forEach(q=>q.reverse());piece(p,f,m,{g:'brasG',vif:2});};
+  pose(.0145,-.10,.0185,.060,5,14,.0026,'patte');}
+ecrire('fusil-assaut2',['arme','brasD','brasG','capot','chargeur','verre'],G,pt=>({axe:[0,-.985,-.17],oeilleton:pt(0,Yv+.055,.0822),bouche:pt(0,.590,0),ejection:pt(.022,.112,0),lampe:pt(.033,.413,.006)}),A);

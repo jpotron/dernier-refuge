@@ -190,17 +190,11 @@ void main(){vec4 t=texture(uT,vUV);bool pe=vMa==0,ch=vMa==3;if(t.a<(ch?.38:.45))
 export const OMBRE_F=`in vec2 vUV;uniform sampler2D uT;void main(){if(texture(uT,vUV).a<.45)discard;}`;
 export const ARME_V=`layout(location=0)in vec3 aP;layout(location=1)in vec4 aN;layout(location=2)in vec4 aC;layout(location=3)in vec4 aM;uniform mat4 uP;uniform vec4 uM[3];uniform vec3 uDec;uniform mat3 uVue;out vec3 vV,vN,vW,vO;out vec4 vC,vM;
 void main(){vec4 p=vec4(aP+uDec,1.);vO=aP;vV=vec3(dot(uM[0],p),dot(uM[1],p),dot(uM[2],p));vec3 n=vec3(dot(uM[0].xyz,aN.xyz),dot(uM[1].xyz,aN.xyz),dot(uM[2].xyz,aN.xyz));vN=uVue*n;vW=uVue*vV;vC=aC;vM=aM;gl_Position=uP*vec4(vV,1.);}`;
-// écusson : treize bandes, carré bleu semé d'étoiles, ourlet ; tout est tracé, donc net de près
-const DRAPEAU=`vec3 drapeau(vec2 u){vec2 e=fwidth(u)+1e-5;float bo=min(min(u.x,1.-u.x)*1.85,min(u.y,1.-u.y));vec2 v=clamp((u-vec2(.035,.06))/vec2(.93,.88),0.,1.);float n=v.y*13.,f=fract(n),w=max(e.y*13./.88,.02),r=mod(floor(n),2.);float s=mix(r,1.-r,smoothstep(1.-w,1.,f));vec3 c=mix(vec3(.42,.022,.030),vec3(.62,.60,.56),s);
- vec2 k=vec2(v.x/.42,(v.y-6./13.)/(7./13.));if(k.x<1.&&k.y>0.){c=vec3(.018,.030,.110);vec2 g=vec2(k.x*6.,k.y*5.),i=fract(g)-.5,j=fract(g+.5)-.5;float d=min(length(i*vec2(1.,.82)),(g.x>.5&&g.x<5.5&&g.y>.5&&g.y<4.5)?length(j*vec2(1.,.82)):9.);c=mix(c,vec3(.62,.60,.56),1.-smoothstep(.13,.13+max(e.x*14.,.05),d));}
- return mix(vec3(.17,.13,.065),c,smoothstep(.028,.040,bo));}
-`;
-export const ARME_F=COMMUN+OMBRES+JEU+DRAPEAU+`in vec3 vV,vN,vW,vO;in vec4 vC,vM;uniform sampler2D uBruit;uniform sampler2DArray uNor;uniform vec3 uSH[4];uniform float uVis,uChaud;out vec4 s;
+export const ARME_F=COMMUN+OMBRES+JEU+`in vec3 vV,vN,vW,vO;in vec4 vC,vM;uniform sampler2D uBruit;uniform sampler2DArray uNor;uniform vec3 uSH[4];uniform float uVis,uChaud;out vec4 s;
 void main(){vec3 N=normalize(vN),V=normalize(vW),alb=vC.rgb*vC.rgb;float ao=vC.a,me=vM.x,ro=vM.y;int g=int(vM.z*3.+.5);vec4 b=texture(uBruit,vO.zy*2.3+vO.x),f=texture(uBruit,vec2(vO.z*1.1,vO.y*9.+vO.x*7.));
- if(g==0){ro=clamp(ro+(b.r-.5)*.35+(f.g-.5)*.18,.2,.9);alb*=.75+.5*b.g;}else if(g==1){ro+=(b.a-.5)*.15;alb*=.85+.3*b.r;}else if(g==2){vec3 a=abs(N);vec2 u=a.y>a.x&&a.y>a.z?vO.xz:a.x>a.z?vO.zy:vO.xy;if(vM.w>.75)u=vC.xy*vec2(.34,.5);vec2 n=texture(uNor,vec3(u*4.5,15.)).xy*2.-1.;N=normalize(N+vec3(n.x,n.y,-n.x)*(vM.w>.25?.22:.45));alb*=.55+.75*b.r;}else ro+=(b.r-.5)*.2;
- // manche camouflée : trois teintes en taches, à deux échelles ; écusson cousu
+ if(g==0){ro=clamp(ro+(b.r-.5)*.35+(f.g-.5)*.18,.2,.9);alb*=.75+.5*b.g;}else if(g==1){ro+=(b.a-.5)*.15;alb*=.85+.3*b.r;}else if(g==2){vec3 a=abs(N);vec2 u=a.y>a.x&&a.y>a.z?vO.xz:a.x>a.z?vO.zy:vO.xy;if(vM.w>.75)u=vC.xy*vec2(.34,.5);vec2 n=texture(uNor,vec3(u*4.5,15.)).xy*2.-1.;N=normalize(N+vec3(n.x,n.y,-n.x)*(vM.w>.5?.22:.45));alb*=.55+.75*b.r;}else ro+=(b.r-.5)*.2;
+ // manche camouflée : trois teintes en taches, à deux échelles
  if(vM.w>.75){vec2 u=vC.xy*vec2(2.,3.1);vec4 q=texture(uBruit,u),r=texture(uBruit,u*2.+.37);float a=q.r+.34*(r.g-.5),e=q.g+.30*(r.r-.5),k=.75+.5*b.r;alb=mix(vec3(.170,.160,.118),vec3(.072,.082,.050),smoothstep(.475,.50,a));alb=mix(alb,vec3(.066,.054,.040),smoothstep(.565,.585,e));alb=mix(alb,vec3(.262,.250,.196),smoothstep(.64,.66,q.b+.2*(r.b-.5)));alb*=.45+.60*k;}
- else if(vM.w>.25)alb=drapeau(vC.xy)*(.62+.5*b.r);
 #ifdef VIF
  float vi=ombreL(uCam+vW,N,gl_FragCoord.xy,uVis);
 #else
