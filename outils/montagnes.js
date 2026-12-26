@@ -1,0 +1,18 @@
+// Montagnes au loin d'une carte : un seul grand maillage circulaire, toujours dessiné, avec soleil, creux et forêts rangés aux sommets.
+// node outils/montagnes.js avantposte   → assets/avantposte-loin.bin et .json   (moins d'une minute)
+const fs=require('fs'),path=require('path'),{fbm}=require('./geo.js');const NOM=process.argv[2]||'avantposte',W=require('./'+NOM+'.js')(1),A=process.argv[3]||path.join(__dirname,'../assets');
+const ss=(a,e,x)=>{x=Math.min(1,Math.max(0,(x-a)/(e-a)));return x*x*(3-2*x);},CX=56,CZ=-48,NA=384,NR=58,R0=70,R1=1050,BX=[-58,170],BZ=[-172,76];
+const dehors=(x,z)=>Math.hypot(Math.max(0,BX[0]-x,x-BX[1]),Math.max(0,BZ[0]-z,z-BZ[1])),dedans=(x,z)=>Math.min(x-BX[0],BX[1]-x,z-BZ[0],BZ[1]-z);
+const cretes=(x,z,s)=>{let a=1,t=0,h=0,p=1;for(let o=0;o<7;o++){const f=2**o,n=1-Math.abs(fbm(x*f+o*17,z*f+o*31,s+o,2)*2-1),v=n*n*p;h+=v*a;t+=a;p=Math.min(1,v*1.7+.15);a*=.5;}return h/t;};
+// sommets choisis : [x, z, hauteur, largeur] ; le plus haut fait face au départ
+const PICS=[[680,30,262,150],[610,-250,150,170],[740,300,165,190],[330,-640,170,190],[-120,-690,190,210],[-560,-330,170,200],[-640,160,185,210],[-300,560,170,200],[180,640,150,190],[520,520,140,170],[900,-120,230,240]];
+const mont=(x,z)=>{const r=Math.hypot(x-CX,z-CZ),wx=x+(fbm(x*.006,z*.006,501,3)-.5)*90,wz=z+(fbm(x*.006+9,z*.006,502,3)-.5)*90,c=cretes(wx*.0036,wz*.0036,511),l=cretes(wx*.0125+3,wz*.0125,531);let h=-9+30*ss(150,420,r)+c*84*ss(190,640,r);for(const [a,b,H,L]of PICS){const d=Math.hypot(wx-a,wz-b)/L;h+=H*Math.exp(-d*1.55)*(.62+.62*c);}return h+l*16*ss(150,420,r)+(fbm(x*.03,z*.03,541,3)-.5)*5*ss(120,260,r);};
+const HM=(x,z)=>{const o=dehors(x,z);if(o<=0)return W.HT(x,z)-1.2-3*ss(0,14,dedans(x,z));const m=mont(x,z);if(o>110)return m;const k=ss(8,110,o);return(Math.min(W.HT(x,z),30+.25*W.HT(x,z))-1.2*(1-ss(0,20,o)))*(1-k)+m*k;};
+const S=(()=>{const l=Math.hypot(...W.soleil);return W.soleil.map(v=>v/l);})();
+const P=[],ray=i=>R0*Math.pow(R1/R0,Math.pow(i/(NR-1),1.05));for(let i=0;i<NR;i++)for(let j=0;j<NA;j++){const a=j/NA*Math.PI*2,x=CX+Math.cos(a)*ray(i),z=CZ+Math.sin(a)*ray(i);P.push([x,HM(x,z),z]);}
+const B=Buffer.alloc(P.length*20);P.forEach(([x,y,z],q)=>{const r=Math.hypot(x-CX,z-CZ),e=Math.max(1.5,r*.010),h=(a,b)=>HM(x+a,z+b),hx=h(e,0),hX=h(-e,0),hz=h(0,e),hZ=h(0,-e),n=[hX-hx,2*e,hZ-hz],l=Math.hypot(...n),g=Math.max(4,r*.03),cr=(h(g,0)+h(-g,0)+h(0,g)+h(0,-g))/4-y;
+  let so=1;for(let t=e*2.2;t<520;t*=1.22){const d=y+S[1]*t+1-HM(x+S[0]*t,z+S[2]*t);if(d<0){so=0;break;}so=Math.min(so,d/(t*.05));if(y+S[1]*t>330)break;}
+  const fo=ss(.44,.60,fbm(x*.012+4,z*.012,551,4))*ss(75,38,y+(fbm(x*.02,z*.02,553,3)-.5)*50)*ss(.62,.80,n[1]/l);const o=q*20;B.writeFloatLE(x,o);B.writeFloatLE(y,o+4);B.writeFloatLE(z,o+8);for(let k=0;k<3;k++)B.writeInt8(Math.round(n[k]/l*127),o+12+k);B[o+16]=Math.round(Math.max(.35,Math.min(1,.92-cr/g*.75))*255);B[o+17]=Math.round(Math.max(0,Math.min(1,so))*255);B[o+18]=Math.round(fo*255);B[o+19]=255;});
+const I=[];for(let i=0;i<NR-1;i++)for(let j=0;j<NA;j++){const k=(j+1)%NA,a=i*NA+j,b=i*NA+k,c=(i+1)*NA+k,d=(i+1)*NA+j;I.push(a,c,d,a,b,c);}
+const N=I.length;for(let i=0;i<NR-2;i+=2)for(let j=0;j<NA;j+=2){const k=(j+2)%NA,a=i*NA+j,b=i*NA+k,c=(i+2)*NA+k,d=(i+2)*NA+j;I.push(a,c,d,a,b,c);} // version allégée pour les téléphones modestes
+fs.writeFileSync(path.join(A,NOM+'-loin.bin'),Buffer.concat([B,Buffer.from(Uint16Array.from(I).buffer)]));fs.writeFileSync(path.join(A,NOM+'-loin.json'),JSON.stringify({nv:P.length,lod:[[0,N],[N,I.length-N]]}));console.log('MONTAGNES',P.length,'sommets',N/3,'triangles, plus haut',Math.max(...P.map(p=>p[1])).toFixed(0),'m');

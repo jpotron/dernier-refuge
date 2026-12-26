@@ -1,0 +1,44 @@
+// Atelier des objets tenus en main ou portés (armes, casque, sac) : volumes chanfreinés, normales, occlusion, écriture. Aucun Blender.
+// Repère : x droite, y avant, z haut.
+const fs=require('fs'),path=require('path'),{BVH}=require('../js/bvh.js');
+// matière : couleur (vraie lumière), métal, rugosité, grain (0 métal, 1 polymère, 2 tissu, 3 laiton)
+const MAT={anod:[[.026,.027,.030],.55,.47,0],arete:[[.115,.115,.118],.85,.34,0],acier:[[.040,.041,.045],.85,.40,0],poly:[[.019,.020,.020],0,.56,1],caout:[[.011,.011,.011],0,.86,1],laiton:[[.50,.30,.09],1,.28,3],cuivre:[[.42,.17,.07],1,.30,3],blanc:[[.62,.62,.60],0,.5,1],rouge:[[.42,.02,.012],0,.4,1],viseur:[[.021,.022,.024],.25,.50,1],trou:[[.004,.004,.005],0,.95,1],gant:[[.034,.034,.033],0,.80,2],manche:[[.16,.15,.10],0,.93,2],patte:[[.060,.058,.040],0,.95,2],ecusson:[[0,0,0],0,.90,2],verre:[[.5,.5,.5],0,.05,1],toile:[[.118,.112,.076],0,.94,2],lunette:[[.05,.028,.012],.2,.12,1]};
+const USE={anod:'arete',acier:'arete'}; // matière des chanfreins
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],len=a=>Math.hypot(...a),nor=a=>mul(a,1/(len(a)||1)),mel=(a,b,k)=>a+(b-a)*k,ss=(a,b,x)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x);};
+const h3=(x,y,z)=>{let n=Math.imul(x,374761393)+Math.imul(y,668265263)+Math.imul(z,1440662683)|0;n=Math.imul(n^n>>>13,1274126177);return((n^n>>>16)>>>0)/4294967296;};
+const bruit=p=>{const i=p.map(Math.floor),f=p.map((v,k)=>{v-=i[k];return v*v*(3-2*v);});let s=0;for(let c=0;c<8;c++){const o=[c&1,c>>1&1,c>>2];s+=h3(i[0]+o[0],i[1]+o[1],i[2]+o[2])*o.reduce((w,q,k)=>w*(q?f[k]:1-f[k]),1);}return s;};
+// ───────── pièces : {p sommets, f faces [indices], m matière par face, g groupe, lisse : angle au-delà duquel l'arête reste vive}
+const PI=[];const etat={grp:'arme'};
+const piece=(p,f,m,o={})=>{const q={p:p.map(v=>add(v,o.dec||[0,0,0])),f,m:Array.isArray(m)?m:f.map(()=>m),g:o.g||etat.grp,vif:o.vif??.62,ex:o.ex,nl:o.nl};PI.push(q);return q;};
+const tourner=(q,ax,an,c=[0,0,0])=>{const k=nor(ax),C=Math.cos(an),S=Math.sin(an);q.p=q.p.map(v=>{const d=sub(v,c);return add(c,add(add(mul(d,C),mul(cross(k,d),S)),mul(k,dot(k,d)*(1-C))));});return q;};
+// polygone (sens direct) rétréci de b
+const retrait=(P,b)=>P.map((p,i)=>{const a=P[(i+P.length-1)%P.length],c=P[(i+1)%P.length],n1=[p[1]-a[1],a[0]-p[0]],n2=[c[1]-p[1],p[0]-c[0]],l1=Math.hypot(...n1)||1,l2=Math.hypot(...n2)||1,u=[n1[0]/l1,n1[1]/l1],v=[n2[0]/l2,n2[1]/l2],k=1+u[0]*v[0]+u[1]*v[1],s=Math.max(.35,k);return[p[0]-(u[0]+v[0])/s*b,p[1]-(u[1]+v[1])/s*b];});
+const aire=P=>P.reduce((s,p,i)=>{const q=P[(i+1)%P.length];return s+p[0]*q[1]-q[0]*p[1];},0)/2;
+function oreilles(P){const I=P.map((_,i)=>i),T=[];const c=(a,b,d)=>(b[0]-a[0])*(d[1]-a[1])-(b[1]-a[1])*(d[0]-a[0]);let g=0;while(I.length>3&&g++<2000){let ok=false;for(let i=0;i<I.length;i++){const a=I[(i+I.length-1)%I.length],b=I[i],d=I[(i+1)%I.length];if(c(P[a],P[b],P[d])<=1e-12)continue;if(I.some(k=>k!==a&&k!==b&&k!==d&&c(P[a],P[b],P[k])>=-1e-12&&c(P[b],P[d],P[k])>=-1e-12&&c(P[d],P[a],P[k])>=-1e-12))continue;T.push([a,b,d]);I.splice(i,1);ok=true;break;}if(!ok){I.splice(0,1);}}if(I.length===3)T.push([...I]);return T;}
+// profil 2D extrudé : ax donne le sens (0 : profil (y,z) étiré en x ; 1 : profil (x,z) étiré en y ; 2 : profil (x,y) étiré en z), arêtes chanfreinées
+function profil(P,a,b,m,o={}){if(aire(P)<0)P=[...P].reverse();const bv=Math.min(o.b??.0015,(b-a)*.49),ax=o.ax??0,n=P.length,Pi=retrait(P,bv),Pm=retrait(P,bv*.3),V=(q,t)=>ax===0?[t,q[0],q[1]]:ax===1?[q[0],t,q[1]]:[q[0],q[1],t];
+  const fin=bv<.00135,R=fin?[[Pi,a],[P,a+bv],[P,b-bv],[Pi,b]]:[[Pi,a],[Pm,a+bv*.3],[P,a+bv],[P,b-bv],[Pm,b-bv*.3],[Pi,b]],NR=R.length-1,p=[],f=[],mt=[],c=USE[m]||m,dir=ax===1?-1:1;for(const [q,t]of R)for(const v of q)p.push(V(v,t));
+  for(let k=0;k<NR;k++)for(let i=0;i<n;i++){const j=(i+1)%n,q=[k*n+i,k*n+j,(k+1)*n+j,(k+1)*n+i];f.push(dir>0?q:q.reverse());mt.push(k===NR>>1?m:o.net?m:c);}
+  for(const t of oreilles(Pi)){f.push(dir>0?[t[2],t[1],t[0]]:t);mt.push(o.mf||m);f.push((dir>0?t:[t[2],t[1],t[0]]).map(v=>v+NR*n));mt.push(o.mf||m);}
+  return piece(p,f,mt,o);}
+const rect=(x0,x1,y0,y1,r=0,n=3)=>{if(!r)return[[x0,y0],[x1,y0],[x1,y1],[x0,y1]];const P=[];for(const [cx,cy,a]of[[x1-r,y0+r,-Math.PI/2],[x1-r,y1-r,0],[x0+r,y1-r,Math.PI/2],[x0+r,y0+r,Math.PI]])for(let i=0;i<=n;i++){const t=a+i/n*Math.PI/2;P.push([cx+Math.cos(t)*r,cy+Math.sin(t)*r]);}return P;};
+const boite=(c,s,m,o={})=>profil(rect(c[1]-s[1]/2,c[1]+s[1]/2,c[2]-s[2]/2,c[2]+s[2]/2,o.r||0),c[0]-s[0]/2,c[0]+s[0]/2,m,{b:.0012,...o});
+// pièce tournée : [[avancée le long de l'axe, rayon, matière?]…] depuis a dans la direction d
+function tour(a,d,K,m,o={}){d=nor(d);const n=o.n||20,u=nor(Math.abs(d[2])<.9?cross(d,[0,0,1]):cross(d,[1,0,0])),w=cross(d,u),p=[],f=[],mt=[];for(const [t,r]of K)for(let i=0;i<n;i++){const g=(i+(o.ph||0))/n*Math.PI*2;p.push(add(add(a,mul(d,t)),add(mul(u,Math.cos(g)*r),mul(w,Math.sin(g)*r))));}
+  for(let k=0;k<K.length-1;k++)for(let i=0;i<n;i++){const j=(i+1)%n;f.push([k*n+i,k*n+j,(k+1)*n+j,(k+1)*n+i]);mt.push(K[k+1][2]||m);}
+  for(const [k,s]of[[0,-1],[K.length-1,1]])if(K[k][1]>1e-5){const c=p.length;p.push(add(a,mul(d,K[k][0])));for(let i=0;i<n;i++){const j=(i+1)%n;f.push(s<0?[c,k*n+j,k*n+i]:[c,k*n+i,k*n+j]);mt.push(k?K[k][2]||m:m);}}
+  return piece(p,f,mt,o);}
+const cyl=(a,b,r,m,o={})=>{const L=len(sub(b,a)),e=Math.min(o.b??.0008,r*.4,L*.4);return tour(a,sub(b,a),[[0,r-e],[e,r],[L-e,r],[L,r-e]],m,{n:16,...o});};
+// cadre : contour extérieur et ouverture, étirés en y (capot du viseur)
+function cadre(Pe,Pi_,y0,y1,b,m,o={}){const n=Pe.length,p=[],f=[],mt=[],c=USE[m]||m,E0=retrait(Pe,b),I0=retrait(Pi_,-b);const R=[[I0,y0],[E0,y0],[Pe,y0+b],[Pe,y1-b],[E0,y1],[I0,y1],[Pi_,y1-b],[Pi_,y0+b]];for(const [q,t]of R)for(const v of q)p.push([v[0],t,v[1]]);for(let k=0;k<8;k++)for(let i=0;i<n;i++){const j=(i+1)%n,l=(k+1)%8;f.push([k*n+i,l*n+i,l*n+j,k*n+j]);mt.push(k===1||k===3?c:m);}return piece(p,f,mt,o);}
+// normales (arêtes vives gardées), occlusion par lancer de rayons, puis écriture au format des armes du jeu
+function ecrire(nom,GR,G,meta,A){
+const TT=[];for(const q of PI)if(q.g!=='verre')for(const f of q.f)for(let k=1;k<f.length-1;k++)for(const i of[f[0],f[k],f[k+1]])TT.push(...q.p[i]);const B=new BVH(Float32Array.from(TT));
+const DIR=Array.from({length:48},(_,i)=>{const y=1-2*(i+.5)/48,r=Math.sqrt(1-y*y),a=i*2.39996;return[Math.cos(a)*r,y,Math.sin(a)*r];});
+const memo=new Map(),ao=(p,n)=>{const k=p.map(v=>v.toFixed(4)).join()+n.map(v=>v.toFixed(1)).join();if(memo.has(k))return memo.get(k);let s=0,t=0;const o=add(p,mul(n,.0009));for(let d of DIR){let c=dot(d,n);if(c<0){d=mul(d,-1);c=-c;}if(c<.05)continue;const h=B.lance(...o,d[0]||1e-9,d[1]||1e-9,d[2]||1e-9,.16);t+=c;s+=h<0?c:c*Math.min(1,B.t/.16)**.8;}const v=s/Math.max(t,1e-3);memo.set(k,v);return v;};
+const V=[],I=[],tab={};
+for(const g of GR){const deb=I.length;for(const q of PI){if(q.g!==g)continue;const fn=q.f.map(f=>{let n=[0,0,0];for(let k=1;k<f.length-1;k++)n=add(n,cross(sub(q.p[f[k]],q.p[f[0]]),sub(q.p[f[k+1]],q.p[f[0]])));return n;}),un=fn.map(nor),vf=q.p.map(()=>[]);q.f.forEach((f,i)=>f.forEach(v=>vf[v].push(i)));const seen=new Map(),C=Math.cos(q.vif);
+    q.f.forEach((f,i)=>{if(len(fn[i])<1e-14)return;const mn=q.m[i],mt=MAT[mn],ix=f.map(v=>{let n=[0,0,0];for(const k of vf[v])if(dot(un[k],un[i])>C)n=add(n,fn[k]);n=nor(n);const key=v+'|'+n.map(x=>Math.round(x*40)).join()+mn;if(!seen.has(key)){seen.set(key,V.length);const p=q.p[v],a=g==='verre'?1:ao(p,n),c=q.ex&&(mn==='ecusson'||mn==='manche')?[q.ex[v][0],q.ex[v][1],0]:mt[0].map(x=>Math.sqrt(Math.min(1,x)));V.push([p[0]+G[0],p[2]+G[2],-(p[1]+G[1]),n[0],n[2],-n[1],...c,a,mt[1],mt[2],mt[3]/3,mn==='manche'?1:mn==='ecusson'?.5:0]);}return seen.get(key);});for(let k=1;k<ix.length-1;k++)I.push(ix[0],ix[k],ix[k+1]);});}tab[g]=[deb,I.length-deb];}
+if(V.length>65535)throw Error('trop de sommets '+V.length);const buf=Buffer.alloc(V.length*24);V.forEach((v,i)=>{const o=i*24;for(let k=0;k<3;k++){buf.writeFloatLE(v[k],o+k*4);buf.writeInt8(Math.max(-127,Math.min(127,Math.round(v[3+k]*127))),o+12+k);}for(let k=0;k<4;k++){buf[o+16+k]=Math.round(Math.min(1,Math.max(0,v[6+k]))*255);buf[o+20+k]=Math.round(Math.min(1,Math.max(0,v[10+k]))*255);}});
+const pt=(x,y,z)=>[x+G[0],z+G[2],-(y+G[1])].map(v=>+v.toFixed(4));fs.writeFileSync(path.join(A,nom+'.bin'),Buffer.concat([buf,Buffer.from(Uint16Array.from(I).buffer)]));fs.writeFileSync(path.join(A,nom+'.json'),JSON.stringify({nv:V.length,ni:I.length,groupes:tab,bande:[],centre:pt(0,0,0),...meta(pt)}));console.log(nom,V.length,'sommets',I.length/3,'triangles',Object.keys(tab).join(' '));}
+module.exports={MAT,add,sub,mul,dot,cross,len,nor,mel,ss,bruit,PI,etat,piece,tourner,retrait,profil,rect,boite,tour,cyl,cadre,ecrire};

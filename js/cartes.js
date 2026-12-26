@@ -1,6 +1,20 @@
 // Les cartes du jeu : tout ce qui change d'un lieu à l'autre (fichiers, parcours, portail, zombies, ambiance, textes).
 const PI=Math.PI;
 export const CARTES={
+  // neige : elle couvre les objets, tombe en fins flocons et change le bruit des pas ; loin : montagnes jusqu'à cette distance (outils/montagnes.js)
+  avantposte:{nom:'L’avant-poste',lieu:'Montagne enneigée, base militaire',f:{json:'avantposte.json',obj:'avantposte-objets.json',bin:'avantposte.bin',monde:'avantposte-monde.bin',lum:'avantposte-lumiere',sol:'avantposte-soleil',ciel:'avantposte-ciel',loin:'avantposte-loin'},
+    couches:{2:'gabion',3:'neige',8:'roche',9:'piste',13:'feuillage-neige',14:'enseignes-avantposte'},neige:1,loin:1500,
+    accroche:'La base du col ne répond plus. Traversez-la dans la neige : un dernier hélicoptère attend sur l’héliport, rotor lancé.',charge:'Mise en place de l’avant-poste…',
+    depart:[-6,3,PI/2],p:[2,-106],seuil:-90,but:[-8,-106],fin:[3,-106],
+    etapes:[[-6,3,PI/2,'Le col'],[52,3.6,PI/2,'L’avant-poste'],[93,-32,0,'Parc à véhicules'],[90.4,-71,0,'Sentier du col'],[58,-105.6,-PI/2,'Route de l’héliport']],
+    debut:['Rejoignez le point d’évacuation','Traversez la base. L’hélicoptère n’attendra pas toujours.'],derniere:'L’hélicoptère est au bout. Courez !',but_nom:'point d’évacuation',portail:['Les soldats ouvrent la grille…','Tenez bon jusqu’à l’ouverture !'],ouvert:['La grille est ouverte','Montez à bord !'],gagne:'L’hélicoptère s’arrache de la neige et la base rapetisse entre les sommets. Vous avez survécu.',
+    chrono:175,survie:{x:60,z:-9,l:0,nom:'Cour de la base'},alarme:{etape:2,dans:2,avant:6,p:[93,3,-46],titre:'L’alarme de la base se déclenche !'},
+    zombies:[[13,2.2,1],[21,-.6,0,1],[31,1.6,1],[36.4,3.4,1],[44.6,3.2,0],[50.4,-5.6,1],[56,-6.4,1],[61.6,-5,0,1],[53.6,-13.4,1],[62.6,4.8,1],[70,-6.2,0],[75.4,-9.4,1],[79.6,-3.6,0,1],[86,-13.6,1],[91,-19.4,1],[98,-20.4,0,1],[88.8,-26.6,1],[93.6,-39,1],[92,-47.4,0,1],[96.4,-52,1],[91.8,-58.6,1],[90.6,-70,1],[85.6,-77.6,0,1],[77.6,-88,1],[74.4,-97.4,1],[64.4,-104.6,0,1],[55.4,-104.4,1],[47.4,-103,1],[37.4,-106.4,0,1],[30.6,-105.8,1],[22.6,-105.4,1],[13.4,-101.6,0,1]],
+    // alliés (js/escouade.js) : p place, y hauteur du plancher, l cap, r chemin suivi, R portée, garde : sentinelle de la grille, apres : ne tire qu'une fois la grille ouverte
+    soldats:[{p:[-3.4,.9],l:PI/2,r:[[6,.2],[17,.6],[26,-.8],[34,.2],[42,3.4],[49.4,3.0]]},{p:[-4.2,5.4],l:PI/2,r:[[8,3.6],[18,2.9],[28,2.2],[37,3.4],[46,5.0],[50.4,6.6]]},{p:[44.5,13.45],y:5.85,l:.6,R:34},{p:[.7,-112.1],y:6.3,l:PI/2,garde:1,R:46},{p:[.7,-99.9],y:6.3,l:PI/2,garde:1,R:46},{p:[-10.2,-102.6],l:PI/2,apres:1},{p:[-10.8,-109.8],l:PI/2+.1,apres:1}],
+    menu:{cam:[2.6,3.5,3.2],cap:PI/2+.10,s:[[6.4,.9,PI/2+.06],[8.2,4.5,PI/2-.05]],z:[[11,2.6,-1.6],[15.5,-.6,-1.3],[20.5,2.0,-1.9],[25.4,-.8,-1.5],[31,1.4,-1.4]]},
+    panaches:[[150,6,.62,16,.012,2],[50,-126,.42,9,.016,2]],
+    rendu:{fond:.80,ciel:1,air:[.0003,34,.05,.6],oeil:[.30,.55,1.9,.55],ton:[2.3,1.42,1.42,.26],teinteO:[.93,1,1.09],teinteC:[1.0,1,1.0],halo:.035},lum:{voile:1,amb:[.52,.66,.92],loin:.42,brA:[.42,.55,.74],brS:[.40,.34,.22],dens:.0024,nuA:[.80,.84,.92],nuB:[1.5,1.42,1.28],nuS:[.55,.60,.70],nuF:.30,toits:[0,0],clair:.22,rayons:.05,rayC:[1,.95,.85],hauts:[1,1,1],mouil:0,propre:1.75,sol:[.62,.68,.78],fum:.13},expo:[.95,.80,1.5],torche:[.05,2.3]},
   ville:{nom:'La ville',lieu:'Coucher de soleil, rues et immeubles',f:{json:'ville.json',obj:'ville-objets.json',bin:'ville.bin',monde:'monde.bin',lum:'lumiere',sol:'soleil',ciel:'ciel'},
     accroche:'La ville est tombée. À 400 mètres d’ici, un refuge tient encore : traversez les rues, les morts vous y attendent.',charge:'Mise en place de la ville…',
     // p : portail (x, z du milieu) ; seuil : au nord de ce z, on est dans la dernière rue ; but : case du refuge d'où l'on mesure le chemin

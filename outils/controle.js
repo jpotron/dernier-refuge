@@ -1,5 +1,5 @@
 // Contrôle d'une carte sans la jouer : lance des millions de regards depuis les endroits où l'on marche et liste les défauts.
-// node outils/controle.js ville|port|vallee|hopital [regards par point] [points]
+// node outils/controle.js ville|port|vallee|hopital|avantposte [regards par point] [points]
 //   envers : face vue par derrière (invisible en jeu)   vide : regard vers le bas ou l'horizontale qui ne rencontre rien
 //   double : deux faces confondues (scintillement)       flotte : pièce qui ne touche rien
 //   passe  : surface que l'on traverse en marchant       invisible : obstacle sans rien à voir
