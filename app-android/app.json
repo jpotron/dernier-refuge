@@ -3,14 +3,14 @@
     "name": "Dernier Refuge",
     "slug": "dernier-refuge",
     "owner": "potronjm",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "orientation": "landscape",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "dark",
     "backgroundColor": "#0d0b09",
     "android": {
       "package": "com.potronjm.dernierrefuge",
-      "versionCode": 2,
+      "versionCode": 3,
       "permissions": [
         "CAMERA"
       ],
